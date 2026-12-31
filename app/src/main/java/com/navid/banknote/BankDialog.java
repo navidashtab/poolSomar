@@ -64,7 +64,7 @@ final class BankDialog {
         Window w=dialog.getWindow();w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));w.setGravity(Gravity.CENTER);
         w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setDimAmount(.48f);w.setWindowAnimations(0);
         w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-        dialog.show();int width=a.getResources().getConfiguration().screenWidthDp;w.setLayout(a.dp(Math.min(520,Math.max(1,width-28))),fixedBody?-1:-2);card.requestFocus();
+        dialog.show();int width=a.getResources().getConfiguration().screenWidthDp;w.setLayout(compact&&headerOnly?-1:a.dp(Math.min(520,Math.max(1,width-28))),fixedBody?-1:-2);card.requestFocus();
         if(a.animationsOn()){card.setAlpha(0f);card.setScaleX(.96f);card.setScaleY(.96f);card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(210).start();}
         return dialog;
     }

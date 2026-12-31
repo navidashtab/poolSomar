@@ -168,13 +168,22 @@ final class NativeTools {
         parent.addView(a.text(label,13));parent.addView(unitRow(label,first,second,initial,change),new LinearLayout.LayoutParams(-1,a.dp(48)));
     }
     LinearLayout unitRow(String label,String first,String second,boolean initial,ToggleChange change){
+        return unitRow(label,first,second,initial,false,change);
+    }
+    LinearLayout unitRow(String label,String first,String second,boolean initial,boolean statusColors,ToggleChange change){
         LinearLayout row=a.row();row.setBackground(a.bg(a.panel,14));row.setPadding(a.dp(10),0,a.dp(10),0);
         TextView left=a.text(first,14),right=a.text(second,14);left.setGravity(android.view.Gravity.CENTER);right.setGravity(android.view.Gravity.CENTER);
         Switch toggle=new Switch(a);toggle.setShowText(false);toggle.setChecked(initial);
         int[][] states={{android.R.attr.state_checked},{}};
         toggle.setThumbTintList(new android.content.res.ColorStateList(states,new int[]{a.accent,a.ink}));
         toggle.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{a.accent,a.border()}));
-        Runnable mark=()->{boolean on=toggle.isChecked();left.setTypeface(a.font,on?0:1);right.setTypeface(a.font,on?1:0);toggle.setContentDescription(label+": "+(on?second:first));};
+        if(statusColors){
+            toggle.setThumbTintList(android.content.res.ColorStateList.valueOf(a.dark?0xffc6cede:0xff65728a));
+            toggle.setTrackTintList(android.content.res.ColorStateList.valueOf(a.dark?0xff647187:0xffa5afc2));
+        }
+        Runnable mark=()->{boolean on=toggle.isChecked();left.setTypeface(a.font,on?0:1);right.setTypeface(a.font,on?1:0);
+            if(statusColors){int green=a.dark?0xff75de9b:0xff176735,red=a.dark?0xffff9292:0xffac2632;left.setTextColor(on?red:green);right.setTextColor(on?green:red);}
+            toggle.setContentDescription(label+": "+(on?second:first));};
         toggle.setOnCheckedChangeListener((v,on)->{mark.run();change.accept(on);});mark.run();
         left.setOnClickListener(v->toggle.setChecked(false));right.setOnClickListener(v->toggle.setChecked(true));
         row.addView(left,new LinearLayout.LayoutParams(0,-1,1));row.addView(toggle,new LinearLayout.LayoutParams(-2,-1));row.addView(right,new LinearLayout.LayoutParams(0,-1,1));
@@ -272,20 +281,16 @@ final class NativeTools {
         return words(rial.toString())+" ریال معادل "+toman+" تومان";
     }
     void check(){
-        LinearLayout b=body();b.setPadding(a.dp(4),0,a.dp(4),0);
+        LinearLayout b=body();b.setPadding(0,0,0,0);
         long[] date={Long.MIN_VALUE};boolean[] toman={false};
         CheckPreview preview=new CheckPreview(a);
-        TextView dateOut=a.text("هنوز تاریخی انتخاب نشده",14);
-        dateOut.setTextIsSelectable(true);
         Button calendar=action(0xf1e8,"انتخاب تاریخ",()->datePicker(date[0]==Long.MIN_VALUE?today():date[0],x->{
             date[0]=x;int[] p=parts(x);
             String day=words(Integer.toString(p[2]));
             day=day.endsWith("سه")?day.substring(0,day.length()-2)+"سوم":day+(day.endsWith("سی")?"‌ام":"م");
             preview.setDate(local(String.format(Locale.US,"%02d%02d%02d",p[0]%100,p[1],p[2])),day+" "+MONTHS[p[1]-1]+" "+words(Integer.toString(p[0])));
-            dateOut.setText("\u200e"+local(String.format(Locale.US,"%d/%02d/%02d",p[0],p[1],p[2]))+"\u200e");
         }));
         checkRow(b,"تاریخ سررسید",calendar,44,0);
-        a.spaced(b,dateOut,2);
 
         EditText amount=a.amountField("مبلغ چک به ریال",1,false);
         amount.setHint("۰");amount.setBackground(null);amount.setPadding(a.dp(6),0,a.dp(6),0);
@@ -299,7 +304,7 @@ final class NativeTools {
             cash.setText(result);cash.setVisibility(result.isEmpty()?View.GONE:View.VISIBLE);
             amount.setError(rial!=null&&!fits?"قالب چک حداکثر ۱۵ رقم ریالی دارد":!raw.isEmpty()&&rial==null?"مبلغ چک معتبر نیست":null);
         };
-        LinearLayout toggle=unitRow("واحد مبلغ چک","ریال","تومان",false,on->{
+        LinearLayout toggle=unitRow("واحد مبلغ چک","ریال","تومان",false,true,on->{
             toman[0]=on;unit.setText(on?"تومان":"ریال");amount.setContentDescription("مبلغ چک به "+unit.getText());
             amount.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER|(on?android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL:0));
             if(amount.hasFocus())((android.view.inputmethod.InputMethodManager)a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).restartInput(amount);

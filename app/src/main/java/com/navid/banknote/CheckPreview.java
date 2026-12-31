@@ -4,6 +4,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Rect;
 import android.text.Layout;
 import android.text.StaticLayout;
@@ -13,6 +15,9 @@ import android.view.View;
 /** Live educational check preview, using coordinates in the supplied artwork. */
 final class CheckPreview extends View {
     private static final int WIDTH=1792, HEIGHT=1024, SPLIT=515;
+    private static final int LEFT=18, TOP=112, RIGHT=1778, BOTTOM=908, AMOUNT_BASELINE=428;
+    private final Path outline=new Path();
+    private final Paint grid=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Bitmap artwork;
     private final Paint image=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final TextPaint ink=new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -27,6 +32,7 @@ final class CheckPreview extends View {
         artwork=BitmapFactory.decodeResource(getResources(),R.drawable.chekyar_sample);
         ink.setTypeface(host.font);
         ink.setColor(0xff152448);
+        grid.setColor(0xff333954);grid.setStyle(Paint.Style.STROKE);grid.setStrokeWidth(2f);
     }
     void setDate(String date,String words){
         this.date=date;dateWords=words;describe();invalidate();
@@ -35,8 +41,8 @@ final class CheckPreview extends View {
     void setAmount(String digits,String words){
         this.digits=digits;amountWords=words;
         ink.setTextSize(48);ink.setTextAlign(Paint.Align.LEFT);
-        amount=words.isEmpty()?null:new StaticLayout(words,new TextPaint(ink),1580,Layout.Alignment.ALIGN_NORMAL,1f,0f,false);
-        int next=amount==null?0:Math.max(0,amount.getHeight()-95);
+        amount=words.isEmpty()?null:new StaticLayout(words,new TextPaint(ink),1340,Layout.Alignment.ALIGN_NORMAL,1f,0f,false);
+        int next=amount==null?0:Math.max(0,AMOUNT_BASELINE-amount.getLineBaseline(0)+amount.getHeight()-535);
         if(extra!=next){extra=next;requestLayout();}
         describe();invalidate();
     }
@@ -46,11 +52,13 @@ final class CheckPreview extends View {
     }
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int w=MeasureSpec.getSize(widthSpec);
-        setMeasuredDimension(w,Math.round(w*(HEIGHT+extra)/(float)WIDTH));
+        setMeasuredDimension(w,Math.round(w*(BOTTOM-TOP+extra)/(float)(RIGHT-LEFT)));
     }
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);
-        canvas.save();float scale=getWidth()/(float)WIDTH;canvas.scale(scale,scale);
+        canvas.save();float scale=getWidth()/(float)(RIGHT-LEFT);canvas.scale(scale,scale);canvas.translate(-LEFT,-TOP);
+        outline.reset();outline.addRoundRect(new RectF(LEFT,TOP,RIGHT,BOTTOM+extra),51,51,Path.Direction.CW);
+        canvas.clipPath(outline);
         canvas.drawBitmap(artwork,upper,upper,image);
         if(extra>0){
             canvas.drawBitmap(artwork,new Rect(0,SPLIT-1,WIDTH,SPLIT),new Rect(0,SPLIT,WIDTH,SPLIT+extra),image);
@@ -58,10 +66,12 @@ final class CheckPreview extends View {
         canvas.drawBitmap(artwork,lower,new Rect(0,SPLIT+extra,WIDTH,HEIGHT+extra),image);
         ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(47);
         for(int i=0;i<date.length();i++) canvas.drawText(date,i,i+1,1204+62f*i,204,ink);
-        for(int i=0;i<digits.length();i++) canvas.drawText(digits,i,i+1,1148-75f*(digits.length()-1-i),738+extra,ink);
-        ink.setTextAlign(Paint.Align.RIGHT);ink.setTextSize(47);
-        canvas.drawText(dateWords,1678,368,ink);
-        if(amount!=null){canvas.save();canvas.translate(96,442);amount.draw(canvas);canvas.restore();}
+        canvas.drawRect(61,673+extra,1186,766+extra,grid);
+        for(int i=1;i<15;i++){float x=61+75f*i;canvas.drawLine(x,673+extra,x,766+extra,grid);}
+        for(int i=0;i<digits.length();i++) canvas.drawText(digits,i,i+1,1148.5f-75f*(digits.length()-1-i),737+extra,ink);
+        ink.setTextAlign(Paint.Align.RIGHT);ink.setTextSize(43);
+        canvas.drawText(dateWords,1418,306,ink);
+        if(amount!=null){canvas.save();canvas.translate(96,AMOUNT_BASELINE-amount.getLineBaseline(0));amount.draw(canvas);canvas.restore();}
         canvas.restore();
     }
 }
