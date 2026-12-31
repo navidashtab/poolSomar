@@ -48,16 +48,20 @@ final class CheckPreview extends View {
     void setDate(String date,String words){
         this.date=date;dateWords=words;describe();invalidate();
     }
-    void setHandwritten(boolean value){handwritten=value;invalidate();}
+    void setHandwritten(boolean value){
+        if(handwritten==value)return;
+        handwritten=value;rebuildAmount();invalidate();
+    }
     private void drawHandwriting(Canvas canvas){
-        Paint writing=new Paint(pen);writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(52);
+        Paint writing=new Paint(pen);writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(60);
         for(int i=0;i<date.length();i++)canvas.drawText(date,i,i+1,1204+62f*i,204+(i%3-1)*2,writing);
-        writing.setTextAlign(Paint.Align.RIGHT);writing.setTextSize(49);
-        if(writing.measureText(dateWords)>1160)writing.setTextSize(49*1160/writing.measureText(dateWords));
+        writing.setTextAlign(Paint.Align.RIGHT);writing.setTextSize(60);
+        float dateWidth=writing.measureText(dateWords);
+        if(dateWidth>1160)writing.setTextSize(60*1160/dateWidth);
         canvas.drawText(dateWords,1418-LABEL_GAP,306,writing);
         if(digits.isEmpty())return;
         float first=1148.5f-75f*(digits.length()-1), baseline=739+extra;
-        writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(58);
+        writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(66);
         for(int i=0;i<digits.length();i++){
             float x=first+75*i;
             canvas.save();canvas.rotate((i%5-2)*1.9f,x,baseline);
@@ -67,25 +71,24 @@ final class CheckPreview extends View {
         marks.setStrokeCap(Paint.Cap.ROUND);marks.setStrokeJoin(Paint.Join.ROUND);
         for(int i=digits.length()-3,j=0;i>0;i-=3,j++){
             float x=first+75*i-37.5f;
-            Path slash=new Path();slash.moveTo(x-7+j%2,baseline+1-j%3);
-            slash.quadTo(x+(j%3-1)*2,baseline-13,x+7+j%3,baseline-26-j%2*4);canvas.drawPath(slash,marks);
+            float slashBaseline=baseline+10;
+            Path slash=new Path();slash.moveTo(x-7+j%2,slashBaseline+1-j%3);
+            slash.quadTo(x+(j%3-1)*2,slashBaseline-13,x+7+j%3,slashBaseline-26-j%2*4);canvas.drawPath(slash,marks);
         }
-        canvas.save();canvas.translate(first-43,baseline-17);
-        Path start=new Path();start.moveTo(-12,-13);start.cubicTo(-6,-10,11,5,10,12);
-        start.cubicTo(7,19,-12,18,-10,8);start.quadTo(-7,-2,12,-14);canvas.drawPath(start,marks);canvas.restore();
-        canvas.save();canvas.translate(1191,baseline-17);
-        Path end=new Path();end.moveTo(-10,-15);end.cubicTo(11,-5,17,14,3,14);
-        end.cubicTo(-14,14,-5,3,1,-2);end.quadTo(9,-10,11,-17);canvas.drawPath(end,marks);canvas.restore();
     }
     void setSignatureDate(String value){signatureDate=value;describe();invalidate();}
-    @SuppressWarnings("deprecation")
     void setAmount(String digits,String words){
         this.digits=digits;amountWords=words;
-        ink.setTextSize(48);ink.setTextAlign(Paint.Align.LEFT);
-        amount=words.isEmpty()?null:new StaticLayout(words,new TextPaint(ink),1340-LABEL_GAP,Layout.Alignment.ALIGN_NORMAL,1f,0f,false);
+        rebuildAmount();describe();invalidate();
+    }
+    @SuppressWarnings("deprecation")
+    private void rebuildAmount(){
+        TextPaint wordsPaint=new TextPaint(handwritten?pen:ink);
+        wordsPaint.setTextSize(handwritten?60:48);
+        wordsPaint.setTextAlign(Paint.Align.LEFT);
+        amount=amountWords.isEmpty()?null:new StaticLayout(amountWords,wordsPaint,1340-LABEL_GAP,Layout.Alignment.ALIGN_NORMAL,1f,0f,false);
         int next=amount==null?0:Math.max(0,AMOUNT_BASELINE-amount.getLineBaseline(0)+amount.getHeight()-535);
         if(extra!=next){extra=next;requestLayout();}
-        describe();invalidate();
     }
     private void describe(){
         setContentDescription("نمونه آموزشی چک"+(dateWords.isEmpty()?"":"، تاریخ: "+dateWords)
