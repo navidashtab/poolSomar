@@ -23,6 +23,8 @@ final class CheckPreview extends View {
     private final Paint image=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final TextPaint ink=new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
+    private boolean handwritten;
+    private final Paint marks=new Paint(Paint.ANTI_ALIAS_FLAG);
     private String signatureDate="";
     private final Rect upper=new Rect(0,0,WIDTH,SPLIT);
     private final Rect lower=new Rect(0,SPLIT,WIDTH,HEIGHT);
@@ -45,6 +47,35 @@ final class CheckPreview extends View {
     }
     void setDate(String date,String words){
         this.date=date;dateWords=words;describe();invalidate();
+    }
+    void setHandwritten(boolean value){handwritten=value;invalidate();}
+    private void drawHandwriting(Canvas canvas){
+        Paint writing=new Paint(pen);writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(52);
+        for(int i=0;i<date.length();i++)canvas.drawText(date,i,i+1,1204+62f*i,204+(i%3-1)*2,writing);
+        writing.setTextAlign(Paint.Align.RIGHT);writing.setTextSize(49);
+        if(writing.measureText(dateWords)>1160)writing.setTextSize(49*1160/writing.measureText(dateWords));
+        canvas.drawText(dateWords,1418-LABEL_GAP,306,writing);
+        if(digits.isEmpty())return;
+        float first=1148.5f-75f*(digits.length()-1), baseline=739+extra;
+        writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(58);
+        for(int i=0;i<digits.length();i++){
+            float x=first+75*i;
+            canvas.save();canvas.rotate((i%5-2)*1.9f,x,baseline);
+            canvas.drawText(digits,i,i+1,x,baseline+(i%3-1)*3,writing);canvas.restore();
+        }
+        marks.setColor(pen.getColor());marks.setStyle(Paint.Style.STROKE);marks.setStrokeWidth(3.4f);
+        marks.setStrokeCap(Paint.Cap.ROUND);marks.setStrokeJoin(Paint.Join.ROUND);
+        for(int i=digits.length()-3,j=0;i>0;i-=3,j++){
+            float x=first+75*i-37.5f;
+            Path slash=new Path();slash.moveTo(x-7+j%2,baseline+1-j%3);
+            slash.quadTo(x+(j%3-1)*2,baseline-13,x+7+j%3,baseline-26-j%2*4);canvas.drawPath(slash,marks);
+        }
+        canvas.save();canvas.translate(first-43,baseline-17);
+        Path start=new Path();start.moveTo(-12,-13);start.cubicTo(-6,-10,11,5,10,12);
+        start.cubicTo(7,19,-12,18,-10,8);start.quadTo(-7,-2,12,-14);canvas.drawPath(start,marks);canvas.restore();
+        canvas.save();canvas.translate(1191,baseline-17);
+        Path end=new Path();end.moveTo(-10,-15);end.cubicTo(11,-5,17,14,3,14);
+        end.cubicTo(-14,14,-5,3,1,-2);end.quadTo(9,-10,11,-17);canvas.drawPath(end,marks);canvas.restore();
     }
     void setSignatureDate(String value){signatureDate=value;describe();invalidate();}
     @SuppressWarnings("deprecation")
@@ -83,11 +114,14 @@ final class CheckPreview extends View {
             dateX+=pen.measureText(digit);
         }
         canvas.restore();
+        if(handwritten)drawHandwriting(canvas);
+        else{
         ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(47);
         for(int i=0;i<date.length();i++) canvas.drawText(date,i,i+1,1204+62f*i,204,ink);
         for(int i=0;i<digits.length();i++) canvas.drawText(digits,i,i+1,1148.5f-75f*(digits.length()-1-i),739+extra,amountDigits);
         ink.setTextAlign(Paint.Align.RIGHT);ink.setTextSize(43);
         canvas.drawText(dateWords,1418-LABEL_GAP,306,ink);
+        }
         if(amount!=null){canvas.save();canvas.translate(96,AMOUNT_BASELINE-amount.getLineBaseline(0));amount.draw(canvas);canvas.restore();}
         canvas.restore();
     }
