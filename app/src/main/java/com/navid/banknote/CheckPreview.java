@@ -39,6 +39,7 @@ final class CheckPreview extends View {
     private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
     private final Paint signaturePen=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
     private boolean handwritten;
+    private float[] fontSizes=MainActivity.CHECK_FONT_SIZES[0];
     private final Paint marks=new Paint(Paint.ANTI_ALIAS_FLAG);
     private String signatureDate="";
     private final Rect upper=new Rect(0,0,WIDTH,SPLIT);
@@ -70,6 +71,7 @@ final class CheckPreview extends View {
     }
     void setHandwritingFont(int index){
         if(index<0||index>=FONT_FOLDERS.length)index=0;
+        fontSizes=MainActivity.CHECK_FONT_SIZES[index];
         pen.setTypeface(index==0?signaturePen.getTypeface():android.graphics.Typeface.createFromAsset(
                 getContext().getAssets(),"check-fonts/"+FONT_FOLDERS[index]+"/font.ttf"));
         rebuildAmount();invalidate();
@@ -82,16 +84,16 @@ final class CheckPreview extends View {
         canvas.drawPath(slash,marks);
     }
     private void drawHandwriting(Canvas canvas){
-        Paint writing=new Paint(pen);writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(65);
+        Paint writing=new Paint(pen);writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(fontSizes[0]);
         for(int i=0;i<date.length();i++)canvas.drawText(date,i,i+1,1204+62f*i,204+(i%3-1)*2,writing);
         for(int i=2;i<date.length();i+=2)drawSlash(canvas,1204+62f*i-31,207,i/2-1);
-        writing.setTextAlign(Paint.Align.RIGHT);writing.setTextSize(65);
+        writing.setTextAlign(Paint.Align.RIGHT);writing.setTextSize(fontSizes[1]);
         float dateWidth=writing.measureText(dateWords);
-        if(dateWidth>1160)writing.setTextSize(65*1160/dateWidth);
+        if(dateWidth>1160)writing.setTextSize(fontSizes[1]*1160/dateWidth);
         canvas.drawText(dateWords,1418-LABEL_GAP,306,writing);
         if(digits.isEmpty())return;
         float first=1148.5f-75f*(digits.length()-1), baseline=739+extra;
-        writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(66);
+        writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(fontSizes[2]);
         for(int i=0;i<digits.length();i++){
             float x=first+75*i;
             canvas.save();canvas.rotate((i%5-2)*1.9f,x,baseline);
@@ -109,7 +111,7 @@ final class CheckPreview extends View {
     @SuppressWarnings("deprecation")
     private void rebuildAmount(){
         TextPaint wordsPaint=new TextPaint(handwritten?pen:ink);
-        wordsPaint.setTextSize(handwritten?65:48);
+        wordsPaint.setTextSize(handwritten?fontSizes[3]:48);
         wordsPaint.setTextAlign(Paint.Align.LEFT);
         amount=amountWords.isEmpty()?null:new StaticLayout(amountWords,wordsPaint,1340-LABEL_GAP,Layout.Alignment.ALIGN_NORMAL,1f,0f,false);
         int next=amount==null?0:Math.max(0,amount.getLineCount()-2)*AMOUNT_LINE_STEP;
@@ -138,7 +140,8 @@ final class CheckPreview extends View {
         }
         canvas.drawBitmap(artwork,lower,new Rect(0,SPLIT+extra,WIDTH,HEIGHT+extra),image);
         canvas.save();canvas.rotate(-6f,1438,748);
-        Paint underSignature=handwritten?pen:signaturePen;
+        Paint underSignature=new Paint(handwritten?pen:signaturePen);
+        underSignature.setTextSize(fontSizes[4]);
         float dateX=1438-underSignature.measureText(signatureDate)/2f;
         for(int i=0;i<signatureDate.length();i++){
             String digit=signatureDate.substring(i,i+1);

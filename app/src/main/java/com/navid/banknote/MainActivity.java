@@ -20,6 +20,17 @@ import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
 public final class MainActivity extends Activity {
+    // اندازهٔ فونت‌های پیش‌نمایش چک (پیکسل در مقیاس تصویر اصلی)
+    // ستون‌ها: تاریخ عددی | تاریخ حروفی | مبلغ عددی | مبلغ حروفی | تاریخ زیر امضا
+    static final float[][] CHECK_FONT_SIZES = {
+        {65, 65, 66, 65, 60}, // دست‌نویس
+        {65, 65, 66, 65, 60}, // بدخط
+        {65, 65, 66, 65, 60}, // مدثی
+        {65, 65, 66, 65, 60}, // دلبر
+        {65, 65, 66, 65, 60}, // نگاره
+        {65, 65, 66, 65, 60}, // نوژا
+        {65, 65, 66, 65, 60}, // پاییز
+    };
     static final Locale FA = new Locale("fa", "IR");
     static final int VISIBLE_ROWS=4;
     static final String[] IR = {"2000000","1000000","500000","100000","50000"};
