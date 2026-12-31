@@ -19,7 +19,7 @@ final class NativeTools {
     android.app.Dialog sheet;
     final Handler handler=new Handler(Looper.getMainLooper());
     final List<String> currencies=new ArrayList<>();
-    static final String[] TOOLS={"مبدل اعداد","مبلغ به حروف","چک‌یار","اختلاف ساعت","تنظیمات واحد پولی"};
+    static final String[] TOOLS={"مبدل اعداد","چک‌یار","اختلاف ساعت","تنظیمات واحد پولی"};
     static final String[] MONTHS="فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند".split(" ");
     static final String[] SMALL="صفر یک دو سه چهار پنج شش هفت هشت نه ده یازده دوازده سیزده چهارده پانزده شانزده هفده هجده نوزده".split(" ");
     static final String[] TENS={"","","بیست","سی","چهل","پنجاه","شصت","هفتاد","هشتاد","نود"};
@@ -53,8 +53,8 @@ final class NativeTools {
                 .setMessage("هر بسته ۱۰۰ برگ است. برای تغییر مبلغ هر ردیف، ویرایش مبالغ را بزنید.\n\nنوشته‌شده توسط نوید آشتاب")
                 .setNegativeButton("بازگشت به ابزارها",(d,w)->menu()).show();
         }));a.spaced(box,heading,0);
-        int[] glyphs={0xf67f,0xf581,0xf360,0xf3ef,0xf56b};
-        String[] labels={"مبدل اعداد","مبلغ به حروف","چک‌یار","اختلاف ساعت","واحد پولی"};
+        int[] glyphs={0xf67f,0xf360,0xf3ef,0xf56b};
+        String[] labels={"مبدل اعداد","چک‌یار","اختلاف ساعت","واحد پولی"};
         ScrollView list=new ScrollView(a){
             @Override protected void onMeasure(int w,int h){
                 int cap=a.dp(Math.max(100,a.getResources().getConfiguration().screenHeightDp-145));
@@ -62,8 +62,8 @@ final class NativeTools {
                 super.onMeasure(w,View.MeasureSpec.makeMeasureSpec(cap,View.MeasureSpec.AT_MOST));
             }
         };list.setVerticalScrollBarEnabled(false);LinearLayout cards=a.column();list.addView(cards);a.spaced(box,list,2);
-        int[] tileColors=a.dark?new int[]{0xff303c75,0xff19493f,0xff54283b,0xff50401f,0xff413267}:new int[]{0xffdce5ff,0xffc4f5e6,0xffffdae4,0xffffe6ad,0xffeaddff};
-        int[] iconColors=a.dark?new int[]{0xffc9d4ff,0xffb0f9e5,0xffffcbda,0xffffe5a1,0xffe5d5ff}:new int[]{0xff2d439d,0xff075446,0xff7a2443,0xff634300,0xff58358d};
+        int[] tileColors=a.dark?new int[]{0xff303c75,0xff54283b,0xff50401f,0xff413267}:new int[]{0xffdce5ff,0xffffdae4,0xffffe6ad,0xffeaddff};
+        int[] iconColors=a.dark?new int[]{0xffc9d4ff,0xffffcbda,0xffffe5a1,0xffe5d5ff}:new int[]{0xff2d439d,0xff7a2443,0xff634300,0xff58358d};
         List<View> tiles=new ArrayList<>();LinearLayout strip=null;
         for(int i=0;i<TOOLS.length;i++){
             final int index=i;
@@ -74,7 +74,7 @@ final class NativeTools {
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);card.addView(icon,new LinearLayout.LayoutParams(a.dp(60),a.dp(60)));
             TextView name=a.text(labels[i],13);name.setGravity(android.view.Gravity.CENTER);card.addView(name,new LinearLayout.LayoutParams(-1,-2));
             card.setFocusable(true);card.setContentDescription(TOOLS[i]);
-            card.setOnClickListener(v->{popup.dismiss();switch(index){case 0:numbers();break;case 1:money();break;case 2:check();break;case 3:world();break;case 4:settings();break;}});
+            card.setOnClickListener(v->{popup.dismiss();switch(index){case 0:converter();break;case 1:check();break;case 2:world();break;case 3:settings();break;}});
             a.motion(card);a.weighted(strip,card,1);tiles.add(card);
         }
         for(int i=TOOLS.length%3;i>0&&i<3;i++)a.weighted(strip,new View(a),1);
@@ -201,14 +201,24 @@ final class NativeTools {
     void title(LinearLayout box,String label){TextView t=a.text(label,15);t.setTypeface(a.font,android.graphics.Typeface.BOLD);a.spaced(box,t,4); }
     Button action(int glyph,String label,Runnable click){Button b=a.button(label,click);a.iconLabel(b,glyph,label);b.setContentDescription(label);return b;}
     static String persianDigits(CharSequence text){return local(latin(text.toString()).replaceAll("[^0-9]",""));}
-    void numbers(){LinearLayout b=body();EditText in=a.field("اعداد فارسی","",0,false,false);
+    void converter(){
+        LinearLayout body=body(),digits=a.column(),amount=a.column();
+        body.addView(unitRow("حالت تبدیل","فارسی به انگلیسی","مبلغ به حروف",false,showAmount->{
+            ((android.view.inputmethod.InputMethodManager)a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(body.getWindowToken(),0);
+            body.requestFocus();digits.setVisibility(showAmount?View.GONE:View.VISIBLE);amount.setVisibility(showAmount?View.VISIBLE:View.GONE);
+        }),new LinearLayout.LayoutParams(-1,a.dp(48)));
+        numbers(digits);money(amount);amount.setVisibility(View.GONE);
+        a.spaced(body,digits,10);a.spaced(body,amount,10);
+        active=a.dialog().setTitle(TOOLS[0]).compactHeaderOnly().setHeaderActions(headerBack()).setView(body).show();
+    }
+    void numbers(LinearLayout b){EditText in=a.field("اعداد فارسی","",0,false,false);
         in.setHint("اعداد فارسی");in.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         in.setFilters(new android.text.InputFilter[]{(source,start,end,dest,dstart,dend)->{
             CharSequence part=source.subSequence(start,end);String digits=persianDigits(part);return digits.contentEquals(part)?null:digits;
         }});
         b.addView(in);TextView out=output(b);out.setTextDirection(View.TEXT_DIRECTION_LTR);
         Button copy=action(0xf759,"کپی خروجی",()->a.copy(out.getText().toString()));copy.setEnabled(false);buttons(b,copy,action(0xf78b,"پاک کردن",()->in.setText("")));
-        watch(in,s->{out.setText(latin(s));copy.setEnabled(!s.isEmpty());});show(TOOLS[0],b);
+        watch(in,s->{out.setText(latin(s));copy.setEnabled(!s.isEmpty());});
     }
     static void append(StringBuilder b,String s){if(s.isEmpty())return;if(b.length()!=0)b.append(" و ");b.append(s);}
     static String words(String s){StringBuilder result=new StringBuilder();List<String> parts=new ArrayList<>();
@@ -226,7 +236,7 @@ final class NativeTools {
         if(whole.length()>21||(whole.isEmpty()&&frac.isEmpty()))return "";
         frac=frac.replaceAll("0+$","");return (m.group(1).equals("-")&&(whole.matches(".*[1-9].*")||!frac.isEmpty())?"منفی ":"")+words(whole)+(frac.isEmpty()?"":" و "+words(frac)+" "+FRACTION[frac.length()])+" "+name(unit);
     }
-    void money(){LinearLayout b=body();List<String> units=new ArrayList<>(a.units);String[] code={a.wordUnit};
+    void money(LinearLayout b){List<String> units=new ArrayList<>(a.units);String[] code={a.wordUnit};
         EditText in=a.amountField("مبلغ",6,true);TextView out=a.selectableText("",16);out.setPadding(0,a.dp(4),0,a.dp(4));
         Button copy=action(0xf759,"کپی خروجی",()->a.copy(out.getText().toString()));
         Runnable refresh=()->{String raw=in.getText().toString(),s=moneyWords(raw,code[0]);out.setText(s);copy.setEnabled(!s.isEmpty());in.setError(s.isEmpty()&&!raw.isEmpty()?"حداکثر ۲۱ رقم صحیح و ۶ رقم اعشار":null);};
@@ -236,7 +246,7 @@ final class NativeTools {
         }else{
             Spinner currency=currency(b,"واحد پول",code[0],false);listen(currency,()->{code[0]=selected(currency,false);a.wordUnit=code[0];a.save();refresh.run();});
         }
-        b.addView(in);b.addView(out);buttons(b,copy,action(0xf78b,"پاک کردن",()->in.setText("")));watch(in,s->refresh.run());refresh.run();show(TOOLS[1],b);
+        b.addView(in);b.addView(out);buttons(b,copy,action(0xf78b,"پاک کردن",()->in.setText("")));watch(in,s->refresh.run());refresh.run();
     }
     void settings(){LinearLayout b=body();boolean iran=a.units.equals(Arrays.asList("IRT","IRR"));
         Spinner mode=spinner(b,"چیدمان واحدهای شمارش",Arrays.asList("ایران — تومان و ریال","تک‌واحدی","دلخواه — دو یا سه واحد"),iran?0:a.units.size()==1?1:2);
@@ -248,7 +258,7 @@ final class NativeTools {
             if(i==0)Collections.addAll(next,"IRT","IRR");else {next.add(selected(s1,false));if(i==2){next.add(selected(s2,false));String c=selected(s3,true);if(!c.isEmpty())next.add(c);}}
             if(new HashSet<>(next).size()!=next.size()){a.toast("واحد تکراری انتخاب نکنید.");return;}
             a.units.clear();a.units.addAll(next);a.select(next.contains(a.unit)?a.unit:next.get(0));a.toast("واحدهای شمارش ذخیره شدند");
-        }));Spinner pref=currency(b,"واحد پیش‌فرض مبلغ به حروف",a.wordUnit,false);listen(pref,()->{a.wordUnit=selected(pref,false);a.save();});show(TOOLS[4],b);
+        }));Spinner pref=currency(b,"واحد پیش‌فرض مبلغ به حروف",a.wordUnit,false);listen(pref,()->{a.wordUnit=selected(pref,false);a.save();});show(TOOLS[3],b);
     }
     static long gregorian(int y,int m,int d){Calendar c=new GregorianCalendar(UTC,Locale.US);c.clear();c.set(y,m-1,d);return c.getTimeInMillis()/DAY;}
     static long today(){Calendar c=Calendar.getInstance();return gregorian(c.get(Calendar.YEAR),c.get(Calendar.MONTH)+1,c.get(Calendar.DAY_OF_MONTH));}
@@ -341,7 +351,7 @@ final class NativeTools {
         Button back=headerBack();
         calendar.setLayoutParams(headerActionSize());
         a.tint(calendar,a.dark?0xff50401f:0xffffe6ad,a.dark?0xffffe5a1:0xff634300);
-        active=a.dialog().setTitle(TOOLS[2]).compactHeaderOnly().setHeaderActions(calendar,back).setView(b).show();
+        active=a.dialog().setTitle(TOOLS[1]).compactHeaderOnly().setHeaderActions(calendar,back).setView(b).show();
     }
     LinearLayout.LayoutParams headerActionSize(){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(a.dp(44),a.dp(44));p.setMarginStart(a.dp(4));return p;
@@ -370,7 +380,7 @@ final class NativeTools {
         Collator fa=Collator.getInstance(FA);Collections.sort(keys,(x,y)->fa.compare(region(x),region(y)));for(String k:keys)labels.add(region(k)+"  "+flag(k));
         if(keys.isEmpty()){
             b.addView(a.text("داده‌های مناطق زمانی در دسترس نیست.",16));
-            active=a.dialog().setTitle(TOOLS[3]).compactHeaderOnly().setHeaderActions(headerBack()).setView(b).show();return;
+            active=a.dialog().setTitle(TOOLS[2]).compactHeaderOnly().setHeaderActions(headerBack()).setView(b).show();return;
         }
         LinearLayout pair=a.row();pair.setGravity(android.view.Gravity.TOP);b.addView(pair,new LinearLayout.LayoutParams(-1,-2));
         Set<String> available=new HashSet<>(Arrays.asList(TimeZone.getAvailableIDs()));
@@ -400,7 +410,7 @@ final class NativeTools {
         Side first=new Side("کشور اول","IR"),second=new Side("کشور دوم","TR");
         TextView info=a.text("",15);info.setGravity(android.view.Gravity.CENTER);info.setPadding(a.dp(8),a.dp(10),a.dp(8),a.dp(10));
         info.setBackground(a.bg(a.panel,14));a.spaced(b,info,10);
-        Dialog dialog=a.dialog().setTitle(TOOLS[3]).compactHeaderOnly().setHeaderActions(headerBack()).setView(b).show();active=dialog;
+        Dialog dialog=a.dialog().setTitle(TOOLS[2]).compactHeaderOnly().setHeaderActions(headerBack()).setView(b).show();active=dialog;
         Runnable tick=new Runnable(){public void run(){
             if(!dialog.isShowing())return;
             long now=System.currentTimeMillis();TimeZone x=first.tz(),y=second.tz();first.clock.update(x,now);second.clock.update(y,now);
