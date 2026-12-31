@@ -26,8 +26,8 @@ final class BankDialog {
     BankDialog setMessage(String value){message=value;return this;}
     BankDialog setView(View value){body=value;return this;}
     BankDialog setFixedBody(View value){body=value;fixedBody=true;return this;}
-    private int headerRadius=22;
-    BankDialog setHeaderRadius(int radius){headerRadius=radius;return this;}
+    private boolean plainHeader;
+    BankDialog withoutHeaderBackground(){plainHeader=true;return this;}
     BankDialog compactHeaderOnly(){compact=true;headerOnly=true;return this;}
     BankDialog setHeaderActions(View... actions){headerActions=actions;return this;}
     BankDialog setNegativeButton(String label,DialogInterface.OnClickListener action){negative=label;onNegative=action;return this;}
@@ -39,7 +39,7 @@ final class BankDialog {
         LinearLayout card=a.column();card.setFocusableInTouchMode(true);
         card.setPadding(a.dp(compact?8:16),a.dp(compact?8:14),a.dp(compact?8:16),a.dp(compact?8:14));
         card.setBackground(a.outlined(a.surface,compact?16:30,a.border(),1));
-        LinearLayout header=a.row();header.setPadding(a.dp(compact?6:12),a.dp(compact?0:9),a.dp(compact?4:12),a.dp(compact?0:9));header.setBackground(a.bg(a.panel,headerRadius));
+        LinearLayout header=a.row();header.setPadding(a.dp(compact?6:12),a.dp(compact?0:9),a.dp(compact?4:12),a.dp(compact?0:9));if(!plainHeader)header.setBackground(a.bg(a.panel,22));
         TextView heading=a.text(title,18);heading.setTypeface(a.font,Typeface.BOLD);if(android.os.Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
         a.weighted(header,heading,1);for(View action:headerActions)header.addView(action);card.addView(header);
         if(fixedBody){

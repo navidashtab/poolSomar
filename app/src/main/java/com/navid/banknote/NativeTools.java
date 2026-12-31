@@ -372,12 +372,17 @@ final class NativeTools {
         if(tenths!=0)toman=(parts[0].signum()==0?"":toman+" و ")+SMALL[tenths]+" دهم";
         return words(rial.toString())+" ریال معادل "+toman+" تومان";
     }
+    static String signatureDate(int[] p){
+        return local(String.format(Locale.US,"%04d/%02d/%02d",p[0],p[1],p[2]));
+    }
     void check(){
         LinearLayout b=body();b.setPadding(0,0,0,0);
         long[] date={Long.MIN_VALUE};boolean[] toman={a.prefs.getBoolean("chekyar_amount_toman",false)};
         CheckPreview preview=new CheckPreview(a);
+        preview.setSignatureDate(signatureDate(parts(today())));
         Button calendar=a.iconButton(0xf1e8,"انتخاب تاریخ",()->datePicker(date[0]==Long.MIN_VALUE?today():date[0],x->{
             date[0]=x;int[] p=parts(x);
+            preview.setSignatureDate(signatureDate(p));
             String day=words(Integer.toString(p[2]));
             day=day.endsWith("سه")?day.substring(0,day.length()-2)+"سوم":day+(day.endsWith("سی")?"‌ام":"م");
             preview.setDate(local(String.format(Locale.US,"%02d%02d%02d",p[0]%100,p[1],p[2])),day+" "+MONTHS[p[1]-1]+" "+words(Integer.toString(p[0])));
@@ -425,7 +430,7 @@ final class NativeTools {
         Button back=headerBack();
         calendar.setLayoutParams(headerActionSize());
         a.tint(calendar,a.dark?0xff50401f:0xffffe6ad,a.dark?0xffffe5a1:0xff634300);
-        active=a.dialog().setTitle(TOOLS[1]).compactHeaderOnly().setHeaderRadius(11).setHeaderActions(calendar,back).setView(b).show();
+        active=a.dialog().setTitle(TOOLS[1]).compactHeaderOnly().withoutHeaderBackground().setHeaderActions(calendar,back).setView(b).show();
     }
     LinearLayout.LayoutParams headerActionSize(){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(a.dp(44),a.dp(44));p.setMarginStart(a.dp(4));return p;
