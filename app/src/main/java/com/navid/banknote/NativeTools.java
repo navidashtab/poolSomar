@@ -330,15 +330,19 @@ final class NativeTools {
         a.spaced(b,preview,12);
         preview.setOnLongClickListener(v->{if(copyText[0].isEmpty())return false;a.copy(copyText[0]);return true;});
         watch(amount,s->refresh.run());refresh.run();
-        Button back=a.iconButton(0xf138,"بازگشت به ابزارها",()->{if(active!=null)active.dismiss();menu();});
-        back.setOnTouchListener(null); // Keep the mirrored arrow left-facing after a tap.
-        back.setScaleX(-1);
-        for(Button action:new Button[]{calendar,back}){
-            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(a.dp(44),a.dp(44));p.setMarginStart(a.dp(4));action.setLayoutParams(p);
-        }
+        Button back=headerBack();
+        calendar.setLayoutParams(headerActionSize());
         a.tint(calendar,a.dark?0xff50401f:0xffffe6ad,a.dark?0xffffe5a1:0xff634300);
-        a.tint(back,a.dark?0xff19493f:0xffc4f5e6,a.dark?0xffb0f9e5:0xff075446);
         active=a.dialog().setTitle(TOOLS[2]).compactHeaderOnly().setHeaderActions(calendar,back).setView(b).show();
+    }
+    LinearLayout.LayoutParams headerActionSize(){
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(a.dp(44),a.dp(44));p.setMarginStart(a.dp(4));return p;
+    }
+    Button headerBack(){
+        Button back=a.iconButton(0xf138,"بازگشت به ابزارها",this::menu);
+        back.setOnTouchListener(null);back.setScaleX(-1);back.setLayoutParams(headerActionSize());
+        a.tint(back,a.dark?0xff19493f:0xffc4f5e6,a.dark?0xffb0f9e5:0xff075446);
+        return back;
     }
     JSONObject zones(){try(InputStream in=a.getAssets().open("timezones.json");ByteArrayOutputStream out=new ByteArrayOutputStream()){
         byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return new JSONObject(out.toString("UTF-8"));
@@ -347,19 +351,60 @@ final class NativeTools {
     static String searchKey(String s){return s.toLowerCase(Locale.ROOT).replace('ي','ی').replace('ك','ک').replace('أ','ا').replace('آ','ا').replaceAll("[\\s\\p{M}‌-]+","");}
     static String flag(String code){return code.matches("[A-Z]{2}")?new String(new int[]{0x1f1e6+code.charAt(0)-'A',0x1f1e6+code.charAt(1)-'A'},0,2):"";}
     static String city(String id){switch(id){case "Asia/Tehran":return "تهران";case "Europe/Istanbul":return "استانبول";case "Europe/London":return "لندن";case "America/New_York":return "نیویورک";case "America/Los_Angeles":return "لس‌آنجلس";default:return id.substring(id.lastIndexOf('/')+1).replace('_',' ');}}
-    void world(){LinearLayout b=body();JSONObject data=zones();List<String> keys=new ArrayList<>(),labels=new ArrayList<>();Iterator<String> it=data.keys();while(it.hasNext())keys.add(it.next());
-        if(keys.isEmpty()){b.addView(a.text("داده‌های مناطق زمانی در دسترس نیست.",16));show(TOOLS[3],b);return;}
+    void world(){
+        LinearLayout b=body();JSONObject data=zones();List<String> keys=new ArrayList<>(),labels=new ArrayList<>();
+        String featured="IR TR IQ AF PK IN BD LK CN JP KR ID MY TH VN PH SG KZ SA AE QA KW OM JO LB EG MA DZ TN ZA KE NG ET RU UA GB IE FR DE ES PT IT NL BE CH AT SE NO DK FI IS PL CZ SK HU RO BG GR HR RS SI BA AL LT LV EE BY GE AM AZ US CA MX CU DO CR PA BR AR CL CO PE VE EC UY AU NZ";
+        for(String code:featured.split(" "))if(data.optJSONArray(code)!=null)keys.add(code);
         Collator fa=Collator.getInstance(FA);Collections.sort(keys,(x,y)->fa.compare(region(x),region(y)));for(String k:keys)labels.add(region(k)+"  "+flag(k));
+        if(keys.isEmpty()){
+            b.addView(a.text("داده‌های مناطق زمانی در دسترس نیست.",16));
+            active=a.dialog().setTitle(TOOLS[3]).compactHeaderOnly().setHeaderActions(headerBack()).setView(b).show();return;
+        }
+        LinearLayout pair=a.row();pair.setGravity(android.view.Gravity.TOP);b.addView(pair,new LinearLayout.LayoutParams(-1,-2));
         Set<String> available=new HashSet<>(Arrays.asList(TimeZone.getAvailableIDs()));
-        class Side {Spinner country,zone; TextView clock; List<String> ids=new ArrayList<>();
-            Side(String caption,String init){LinearLayout card=section(b);country=picker(card,caption,labels,Math.max(0,keys.indexOf(init)),keys);zone=spinner(card,"شهر یا منطقه",Collections.emptyList(),0);clock=output(card);clock.setTextSize(23);clock.setTypeface(a.font,android.graphics.Typeface.BOLD);listen(country,this::update);update();}
-            void update(){int p=country.getSelectedItemPosition();ids.clear();List<String> cities=new ArrayList<>();JSONArray arr=p<0?null:data.optJSONArray(keys.get(p));if(arr!=null)for(int i=0;i<arr.length();i++){String id=arr.optString(i);if(available.contains(id)){ids.add(id);cities.add(city(id));}}items(zone,cities,0);zone.setVisibility(cities.size()>1?View.VISIBLE:View.GONE);}
+        class Side {
+            final Spinner country,zone;
+            final WorldClock clock=new WorldClock(a);
+            final List<String> ids=new ArrayList<>();
+            Side(String caption,String init){
+                LinearLayout card=a.column();card.setPadding(a.dp(6),a.dp(8),a.dp(6),a.dp(8));
+                card.setBackground(a.outlined(a.surface,16,a.border(),1));
+                LinearLayout.LayoutParams column=new LinearLayout.LayoutParams(0,-2,1);column.setMargins(a.dp(3),0,a.dp(3),0);pair.addView(card,column);
+                card.addView(clock,new LinearLayout.LayoutParams(-1,a.dp(134)));
+                TextView title=a.text(caption,13);title.setGravity(android.view.Gravity.CENTER);a.spaced(card,title,5);
+                country=picker(card,"",labels,Math.max(0,keys.indexOf(init)),keys);country.setContentDescription(caption);
+                zone=spinner(card,"",Collections.emptyList(),0);zone.setContentDescription("شهر یا منطقهٔ "+caption);
+                ((LinearLayout.LayoutParams)zone.getLayoutParams()).topMargin=a.dp(5);
+                update();
+            }
+            void update(){
+                int p=country.getSelectedItemPosition();ids.clear();List<String> cities=new ArrayList<>();
+                JSONArray arr=p<0?null:data.optJSONArray(keys.get(p));
+                if(arr!=null)for(int i=0;i<arr.length();i++){String id=arr.optString(i);if(available.contains(id)){ids.add(id);cities.add(city(id));}}
+                items(zone,cities,0);zone.setVisibility(cities.size()>1?View.VISIBLE:View.GONE);
+            }
             TimeZone tz(){int p=zone.getSelectedItemPosition();return p<0||p>=ids.size()?null:TimeZone.getTimeZone(ids.get(p));}
         }
-        Side first=new Side("کشور اول","IR"),second=new Side("کشور دوم","TR");TextView info=output(b);Dialog dialog=show(TOOLS[3],b);
-        SimpleDateFormat clock=new SimpleDateFormat("HH:mm:ss",Locale.US);Runnable tick=new Runnable(){public void run(){if(!dialog.isShowing())return;Date now=new Date();TimeZone x=first.tz(),y=second.tz();
-            for(Side side:new Side[]{first,second}){TimeZone z=side.tz();if(z!=null)clock.setTimeZone(z);side.clock.setText(z==null?"در دسترس نیست":local(clock.format(now)));}
-            if(x==null||y==null)info.setText("منطقهٔ زمانی در دسترس نیست.");else {int delta=(y.getOffset(now.getTime())-x.getOffset(now.getTime()))/60000;int h=Math.abs(delta)/60,m=Math.abs(delta)%60;String distance=(h>0?local(""+h)+" ساعت":"")+(h>0&&m>0?" و ":"")+(m>0?local(""+m)+" دقیقه":"");info.setText(delta==0?"ساعت دو منطقه یکسان است.":"کشور دوم "+distance+" از کشور اول "+(delta>0?"جلوتر":"عقب‌تر")+" است.");}handler.postDelayed(this,1000);}};
-        listen(first.zone,()->{handler.removeCallbacks(tick);handler.post(tick);});listen(second.zone,()->{handler.removeCallbacks(tick);handler.post(tick);});dialog.setOnDismissListener(d->handler.removeCallbacks(tick));handler.post(tick);
+        Side first=new Side("کشور اول","IR"),second=new Side("کشور دوم","TR");
+        TextView info=a.text("",15);info.setGravity(android.view.Gravity.CENTER);info.setPadding(a.dp(8),a.dp(10),a.dp(8),a.dp(10));
+        info.setBackground(a.bg(a.panel,14));a.spaced(b,info,10);
+        Dialog dialog=a.dialog().setTitle(TOOLS[3]).compactHeaderOnly().setHeaderActions(headerBack()).setView(b).show();active=dialog;
+        Runnable tick=new Runnable(){public void run(){
+            if(!dialog.isShowing())return;
+            long now=System.currentTimeMillis();TimeZone x=first.tz(),y=second.tz();first.clock.update(x,now);second.clock.update(y,now);
+            String result;
+            if(x==null||y==null)result="منطقهٔ زمانی در دسترس نیست.";
+            else{
+                int delta=(y.getOffset(now)-x.getOffset(now))/60000,h=Math.abs(delta)/60,m=Math.abs(delta)%60;
+                String distance=(h>0?local(""+h)+" ساعت":"")+(h>0&&m>0?" و ":"")+(m>0?local(""+m)+" دقیقه":"");
+                result=delta==0?"اختلاف ساعت: صفر":"کشور دوم "+distance+" "+(delta>0?"جلوتر از":"عقب‌تر از")+" کشور اول است.";
+            }
+            if(!result.contentEquals(info.getText()))info.setText(result);
+            handler.postDelayed(this,1000-now%1000);
+        }};
+        Runnable refresh=()->{handler.removeCallbacks(tick);handler.post(tick);};
+        listen(first.country,()->{first.update();refresh.run();});listen(second.country,()->{second.update();refresh.run();});
+        listen(first.zone,refresh);listen(second.zone,refresh);
+        dialog.setOnDismissListener(d->handler.removeCallbacks(tick));refresh.run();
     }
 }
