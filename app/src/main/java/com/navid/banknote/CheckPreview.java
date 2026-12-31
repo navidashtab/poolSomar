@@ -17,8 +17,17 @@ final class CheckPreview extends View {
     private static final int WIDTH=1792, HEIGHT=1024, SPLIT=515;
     private static final int LEFT=18, TOP=112, RIGHT=1778, BOTTOM=908, AMOUNT_BASELINE=428;
     private static final int LABEL_GAP=24;
-    static final String[] FONT_NAMES={"دست‌نویس", "بدخط ۲", "فراز", "مدثی", "تیام", "دلبر ۳", "نگاره", "نوژا ۲", "پاییز ۲"};
-    private static final String[] FONT_FOLDERS={"", "badkhat2", "mj-faraz", "madasi", "tiam", "delbar3", "negare", "nozha2", "paeez2"};
+    static final String[] FONT_NAMES={"دست‌نویس", "بدخط", "مدثی", "دلبر", "نگاره", "نوژا", "پاییز"};
+    private static final String[] FONT_FOLDERS={"", "badkhat2", "madasi", "delbar3", "negare", "nozha2", "paeez2"};
+    static String fontId(int index){return FONT_FOLDERS[index];}
+    static int fontIndex(String id,int legacyIndex){
+        if(id==null){
+            int[] legacyMap={0,1,0,2,0,3,4,5,6};
+            return legacyIndex>=0&&legacyIndex<legacyMap.length?legacyMap[legacyIndex]:0;
+        }
+        for(int i=0;i<FONT_FOLDERS.length;i++)if(FONT_FOLDERS[i].equals(id))return i;
+        return 0;
+    }
     private final Path outline=new Path();
     private final TextPaint amountDigits=new TextPaint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
     private final Bitmap artwork;

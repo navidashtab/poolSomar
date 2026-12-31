@@ -424,30 +424,19 @@ final class NativeTools {
         input.addView(label);input.addView(amount,new LinearLayout.LayoutParams(0,-1,1));
         input.addView(unit,new LinearLayout.LayoutParams(a.dp(62),a.dp(34)));
         LinearLayout.LayoutParams field=new LinearLayout.LayoutParams(-1,a.dp(46));field.topMargin=a.dp(2);b.addView(input,field);
-        android.widget.Switch handwriting=new android.widget.Switch(a);
-        handwriting.setText("دست‌نویس (آزمایشی)");handwriting.setTypeface(a.font);
-        handwriting.setTextColor(a.ink);handwriting.setTextSize(12);
-        handwriting.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        handwriting.setChecked(a.prefs.getBoolean("chekyar_handwriting_preview",true));
-        preview.setHandwritten(handwriting.isChecked());
-        handwriting.setOnCheckedChangeListener((v,on)->{
-            a.prefs.edit().putBoolean("chekyar_handwriting_preview",on).apply();
-            preview.setHandwritten(on);
-        });
-        a.spaced(b,handwriting,6);
+        preview.setHandwritten(true);
         a.spaced(b,preview,6);
         preview.setOnLongClickListener(v->{if(copyText[0].isEmpty())return false;a.copy(copyText[0]);return true;});
         watch(amount,s->refresh.run());refresh.run();
-        int[] selectedFont={a.prefs.getInt("chekyar_handwriting_font_v2",0)};
-        if(selectedFont[0]<0||selectedFont[0]>=CheckPreview.FONT_NAMES.length)selectedFont[0]=0;
+        int[] selectedFont={CheckPreview.fontIndex(a.prefs.getString("chekyar_font_id",null),
+                a.prefs.getInt("chekyar_handwriting_font_v2",0))};
         preview.setHandwritingFont(selectedFont[0]);
         Button fontButton=a.button("Aa",()->new android.app.AlertDialog.Builder(a)
                 .setTitle("فونت دست‌نویس چک")
                 .setSingleChoiceItems(CheckPreview.FONT_NAMES,selectedFont[0],(dialog,which)->{
                     selectedFont[0]=which;
-                    a.prefs.edit().putInt("chekyar_handwriting_font_v2",which).apply();
+                    a.prefs.edit().putString("chekyar_font_id",CheckPreview.fontId(which)).apply();
                     preview.setHandwritingFont(which);
-                    handwriting.setChecked(true);
                     dialog.dismiss();
                 }).setNegativeButton("بستن",null).show());
         fontButton.setContentDescription("انتخاب فونت دست‌نویس چک");
