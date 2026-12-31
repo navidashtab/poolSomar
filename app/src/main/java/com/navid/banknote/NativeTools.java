@@ -257,20 +257,31 @@ final class NativeTools {
         picker[0]=a.dialog().setTitle("انتخاب تاریخ شمسی").setHeaderActions(now).setView(b).setNegativeButton("انصراف",null).setPositiveButton("تأیید تاریخ",(dialog,w)->callback.set(jalali(start+y.getSelectedItemPosition(),m.getSelectedItemPosition()+1,d.getSelectedItemPosition()+1))).show();
     }
     interface DateChange{void set(long date);}
-    static String checkMoney(String raw,boolean toman){Matcher m=Pattern.compile("^([0-9]{1,20}|[0-9]{1,3}(?:[,٬][0-9]{3})+)(?:\\.([0-9]?))?$").matcher(cleanInput(raw));if(!m.matches()||(!toman&&m.group(2)!=null))return "";
-        String whole=m.group(1).replaceAll("[,٬]","");if(whole.length()>20)return "";
-        String frac=m.group(2)==null||m.group(2).isEmpty()?"0":m.group(2);BigInteger r=number(toman?whole+frac:whole);
-        String rial=r.toString(),tm=display(r,1),quot=r.divide(BigInteger.TEN).toString();int rem=r.mod(BigInteger.TEN).intValue();
-        String tmWords=rem==0?words(quot)+" تومان":(quot.equals("0")?"":words(quot)+" تومان و ")+SMALL[rem]+" ریال";
-        return fmt(rial)+" ریال\n"+words(rial)+" ریال\n"+fmt(tm)+" تومان\n"+tmWords;
+    static BigInteger checkRials(String raw,boolean toman){
+        Matcher m=Pattern.compile("^([0-9]{1,20}|[0-9]{1,3}(?:[,٬][0-9]{3})+)(?:\\.([0-9]?))?$").matcher(cleanInput(raw));
+        if(!m.matches()||(!toman&&m.group(2)!=null))return null;
+        String whole=m.group(1).replaceAll("[,٬]","");
+        if(whole.length()>20)return null;
+        String frac=m.group(2)==null||m.group(2).isEmpty()?"0":m.group(2);
+        return number(toman?whole+frac:whole);
+    }
+    static String checkMoney(BigInteger rial){
+        BigInteger[] parts=rial.divideAndRemainder(BigInteger.TEN);
+        String toman=words(parts[0].toString());int tenths=parts[1].intValue();
+        if(tenths!=0)toman=(parts[0].signum()==0?"":toman+" و ")+SMALL[tenths]+" دهم";
+        return words(rial.toString())+" ریال معادل "+toman+" تومان";
     }
     void check(){
         LinearLayout b=body();b.setPadding(a.dp(4),0,a.dp(4),0);
         long[] date={Long.MIN_VALUE};boolean[] toman={false};
+        CheckPreview preview=new CheckPreview(a);
         TextView dateOut=a.text("هنوز تاریخی انتخاب نشده",14);
         dateOut.setTextIsSelectable(true);
         Button calendar=action(0xf1e8,"انتخاب تاریخ",()->datePicker(date[0]==Long.MIN_VALUE?today():date[0],x->{
             date[0]=x;int[] p=parts(x);
+            String day=words(Integer.toString(p[2]));
+            day=day.endsWith("سه")?day.substring(0,day.length()-2)+"سوم":day+(day.endsWith("سی")?"‌ام":"م");
+            preview.setDate(local(String.format(Locale.US,"%02d%02d%02d",p[0]%100,p[1],p[2])),day+" "+MONTHS[p[1]-1]+" "+words(Integer.toString(p[0])));
             dateOut.setText("\u200e"+local(String.format(Locale.US,"%d/%02d/%02d",p[0],p[1],p[2]))+"\u200e");
         }));
         checkRow(b,"تاریخ سررسید",calendar,44,0);
@@ -281,9 +292,12 @@ final class NativeTools {
         TextView unit=a.text("ریال",13),cash=a.text("",14);
         cash.setTextIsSelectable(true);
         Runnable refresh=()->{
-            String raw=amount.getText().toString(), result=checkMoney(raw,toman[0]);
+            String raw=amount.getText().toString();BigInteger rial=checkRials(raw,toman[0]);
+            String digits=rial==null?"":rial.toString();boolean fits=rial!=null&&digits.length()<=15;
+            String result=fits?checkMoney(rial):"";
+            preview.setAmount(fits?local(digits):"",result);
             cash.setText(result);cash.setVisibility(result.isEmpty()?View.GONE:View.VISIBLE);
-            amount.setError(!raw.isEmpty()&&result.isEmpty()?"مبلغ چک معتبر نیست":null);
+            amount.setError(rial!=null&&!fits?"قالب چک حداکثر ۱۵ رقم ریالی دارد":!raw.isEmpty()&&rial==null?"مبلغ چک معتبر نیست":null);
         };
         LinearLayout toggle=unitRow("واحد مبلغ چک","ریال","تومان",false,on->{
             toman[0]=on;unit.setText(on?"تومان":"ریال");amount.setContentDescription("مبلغ چک به "+unit.getText());
@@ -298,7 +312,7 @@ final class NativeTools {
         amount.setOnFocusChangeListener((v,focused)->input.setBackground(a.outlined(a.fieldColor(),11,focused?a.accent:a.border(),focused?2:1)));
         input.addView(amount,new LinearLayout.LayoutParams(0,-1,1));input.addView(unit);
         LinearLayout.LayoutParams field=new LinearLayout.LayoutParams(-1,a.dp(44));field.topMargin=a.dp(3);b.addView(input,field);
-        a.spaced(b,cash,3);watch(amount,s->refresh.run());refresh.run();
+        a.spaced(b,preview,3);a.spaced(b,cash,3);watch(amount,s->refresh.run());refresh.run();
         Button back=a.iconButton(0xf138,"بازگشت به ابزارها",()->{if(active!=null)active.dismiss();menu();});
         a.tint(back,a.panel,a.ink);
         active=a.dialog().setTitle(TOOLS[2]).compactHeaderOnly().setHeaderActions(back).setView(b).show();
