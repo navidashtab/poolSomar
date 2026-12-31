@@ -425,7 +425,7 @@ final class NativeTools {
         Button back=headerBack();
         calendar.setLayoutParams(headerActionSize());
         a.tint(calendar,a.dark?0xff50401f:0xffffe6ad,a.dark?0xffffe5a1:0xff634300);
-        active=a.dialog().setTitle(TOOLS[1]).compactHeaderOnly().setHeaderActions(calendar,back).setView(b).show();
+        active=a.dialog().setTitle(TOOLS[1]).compactHeaderOnly().setHeaderRadius(11).setHeaderActions(calendar,back).setView(b).show();
     }
     LinearLayout.LayoutParams headerActionSize(){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(a.dp(44),a.dp(44));p.setMarginStart(a.dp(4));return p;
