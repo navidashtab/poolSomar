@@ -15,7 +15,10 @@ import android.view.View;
 /** Live educational check preview, using coordinates in the supplied artwork. */
 final class CheckPreview extends View {
     private static final int WIDTH=1792, HEIGHT=1024, SPLIT=515;
+    // The two printed guides are at y=432 and y=556 in the source image.
     private static final int LEFT=18, TOP=112, RIGHT=1778, BOTTOM=908, AMOUNT_BASELINE=428;
+    private static final int AMOUNT_LINE_STEP=124;
+    private final Rect amountGuide=new Rect(175,555,WIDTH,558);
     private static final int LABEL_GAP=24;
     static final String[] FONT_NAMES={"دست‌نویس", "بدخط", "مدثی", "دلبر", "نگاره", "نوژا", "پاییز"};
     private static final String[] FONT_FOLDERS={"", "badkhat2", "madasi", "delbar3", "negare", "nozha2", "paeez2"};
@@ -109,7 +112,7 @@ final class CheckPreview extends View {
         wordsPaint.setTextSize(handwritten?65:48);
         wordsPaint.setTextAlign(Paint.Align.LEFT);
         amount=amountWords.isEmpty()?null:new StaticLayout(amountWords,wordsPaint,1340-LABEL_GAP,Layout.Alignment.ALIGN_NORMAL,1f,0f,false);
-        int next=amount==null?0:Math.max(0,AMOUNT_BASELINE-amount.getLineBaseline(0)+amount.getHeight()-535);
+        int next=amount==null?0:Math.max(0,amount.getLineCount()-2)*AMOUNT_LINE_STEP;
         if(extra!=next){extra=next;requestLayout();}
     }
     private void describe(){
@@ -129,6 +132,9 @@ final class CheckPreview extends View {
         canvas.drawBitmap(artwork,upper,upper,image);
         if(extra>0){
             canvas.drawBitmap(artwork,new Rect(0,SPLIT-1,WIDTH,SPLIT),new Rect(0,SPLIT,WIDTH,SPLIT+extra),image);
+            for(int offset=0;offset<extra;offset+=AMOUNT_LINE_STEP){
+                canvas.drawBitmap(artwork,amountGuide,new Rect(175,555+offset,WIDTH,558+offset),image);
+            }
         }
         canvas.drawBitmap(artwork,lower,new Rect(0,SPLIT+extra,WIDTH,HEIGHT+extra),image);
         canvas.save();canvas.rotate(-6f,1438,748);
@@ -148,7 +154,16 @@ final class CheckPreview extends View {
         ink.setTextAlign(Paint.Align.RIGHT);ink.setTextSize(43);
         canvas.drawText(dateWords,1418-LABEL_GAP,306,ink);
         }
-        if(amount!=null){canvas.save();canvas.translate(96,AMOUNT_BASELINE-amount.getLineBaseline(0));amount.draw(canvas);canvas.restore();}
+        if(amount!=null){
+            for(int line=0;line<amount.getLineCount();line++){
+                canvas.save();
+                // Keep Android's RTL shaping and wrapping, but use the artwork's baselines.
+                canvas.translate(96,AMOUNT_BASELINE+line*AMOUNT_LINE_STEP-amount.getLineBaseline(line));
+                canvas.clipRect(LEFT-96,amount.getLineTop(line),RIGHT-96,amount.getLineBottom(line));
+                amount.draw(canvas);
+                canvas.restore();
+            }
+        }
         canvas.restore();
     }
 }
