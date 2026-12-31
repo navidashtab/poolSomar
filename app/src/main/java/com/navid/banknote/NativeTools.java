@@ -375,13 +375,39 @@ final class NativeTools {
     static String signatureDate(int[] p){
         return local(String.format(Locale.US,"%04d/%02d/%02d",p[0],p[1],p[2]));
     }
+    static long afterMonths(int[] start,int months){
+        int month=start[1]-1+months,y=start[0]+month/12,m=month%12+1;
+        long first=jalali(y,m,1),next=m==12?newYear(y+1):jalali(y,m+1,1);
+        return first+Math.min(start[2],next-first)-1;
+    }
+    static String maturity(long now,long due){
+        if(now==due)return "امروز سررسید چک است";
+        boolean past=due<now;
+        int[] start=parts(Math.min(now,due)),end=parts(Math.max(now,due));
+        long last=Math.max(now,due);
+        int months=(end[0]-start[0])*12+end[1]-start[1];
+        if(afterMonths(start,months)>last)months--;
+        long days=last-afterMonths(start,months);
+        List<String> span=new ArrayList<>();
+        if(months>=12)span.add(local(Integer.toString(months/12))+" سال");
+        if(months%12!=0)span.add(local(Integer.toString(months%12))+" ماه");
+        if(days!=0)span.add(local(Long.toString(days))+" روز");
+        String text=android.text.TextUtils.join(" و ",span);
+        return past?text+" از سررسید چک گذشته":text+" تا سررسید چک مانده";
+    }
     void check(){
         LinearLayout b=body();b.setPadding(0,0,0,0);
         long[] date={Long.MIN_VALUE};boolean[] toman={a.prefs.getBoolean("chekyar_amount_toman",false)};
         CheckPreview preview=new CheckPreview(a);
+        TextView maturityBox=a.text("برای نمایش زمان تا سررسید، تاریخ چک را انتخاب کنید",13);
+        maturityBox.setGravity(android.view.Gravity.CENTER);
+        maturityBox.setPadding(a.dp(10),a.dp(9),a.dp(10),a.dp(9));
+        maturityBox.setBackground(a.pressable(a.panel,10,false));
+        maturityBox.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         preview.setSignatureDate(signatureDate(parts(today())));
         Button calendar=a.iconButton(0xf1e8,"انتخاب تاریخ",()->datePicker(date[0]==Long.MIN_VALUE?today():date[0],x->{
             date[0]=x;int[] p=parts(x);
+            maturityBox.setText(maturity(today(),x));
             preview.setSignatureDate(signatureDate(p));
             String day=words(Integer.toString(p[2]));
             day=day.endsWith("سه")?day.substring(0,day.length()-2)+"سوم":day+(day.endsWith("سی")?"‌ام":"م");
@@ -426,6 +452,7 @@ final class NativeTools {
         LinearLayout.LayoutParams field=new LinearLayout.LayoutParams(-1,a.dp(46));field.topMargin=a.dp(2);b.addView(input,field);
         preview.setHandwritten(true);
         a.spaced(b,preview,6);
+        a.spaced(b,maturityBox,6);
         preview.setOnLongClickListener(v->{if(copyText[0].isEmpty())return false;a.copy(copyText[0]);return true;});
         watch(amount,s->refresh.run());refresh.run();
         int[] selectedFont={CheckPreview.fontIndex(a.prefs.getString("chekyar_font_id",null),

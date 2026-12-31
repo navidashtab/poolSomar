@@ -79,12 +79,12 @@ final class CheckPreview extends View {
         canvas.drawPath(slash,marks);
     }
     private void drawHandwriting(Canvas canvas){
-        Paint writing=new Paint(pen);writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(60);
+        Paint writing=new Paint(pen);writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(65);
         for(int i=0;i<date.length();i++)canvas.drawText(date,i,i+1,1204+62f*i,204+(i%3-1)*2,writing);
         for(int i=2;i<date.length();i+=2)drawSlash(canvas,1204+62f*i-31,207,i/2-1);
-        writing.setTextAlign(Paint.Align.RIGHT);writing.setTextSize(60);
+        writing.setTextAlign(Paint.Align.RIGHT);writing.setTextSize(65);
         float dateWidth=writing.measureText(dateWords);
-        if(dateWidth>1160)writing.setTextSize(60*1160/dateWidth);
+        if(dateWidth>1160)writing.setTextSize(65*1160/dateWidth);
         canvas.drawText(dateWords,1418-LABEL_GAP,306,writing);
         if(digits.isEmpty())return;
         float first=1148.5f-75f*(digits.length()-1), baseline=739+extra;
@@ -106,7 +106,7 @@ final class CheckPreview extends View {
     @SuppressWarnings("deprecation")
     private void rebuildAmount(){
         TextPaint wordsPaint=new TextPaint(handwritten?pen:ink);
-        wordsPaint.setTextSize(handwritten?60:48);
+        wordsPaint.setTextSize(handwritten?65:48);
         wordsPaint.setTextAlign(Paint.Align.LEFT);
         amount=amountWords.isEmpty()?null:new StaticLayout(amountWords,wordsPaint,1340-LABEL_GAP,Layout.Alignment.ALIGN_NORMAL,1f,0f,false);
         int next=amount==null?0:Math.max(0,AMOUNT_BASELINE-amount.getLineBaseline(0)+amount.getHeight()-535);
