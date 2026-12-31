@@ -18,7 +18,7 @@ final class BankDialog {
     private final MainActivity a;
     private String title, message, negative, positive;
     private View body;
-    private boolean fixedBody;
+    private boolean fixedBody, compact, headerOnly;
     private View[] headerActions=new View[0];
     private DialogInterface.OnClickListener onNegative, onPositive;
     BankDialog(MainActivity a){this.a=a;}
@@ -26,6 +26,7 @@ final class BankDialog {
     BankDialog setMessage(String value){message=value;return this;}
     BankDialog setView(View value){body=value;return this;}
     BankDialog setFixedBody(View value){body=value;fixedBody=true;return this;}
+    BankDialog compactHeaderOnly(){compact=true;headerOnly=true;return this;}
     BankDialog setHeaderActions(View... actions){headerActions=actions;return this;}
     BankDialog setNegativeButton(String label,DialogInterface.OnClickListener action){negative=label;onNegative=action;return this;}
     BankDialog setPositiveButton(String label,DialogInterface.OnClickListener action){positive=label;onPositive=action;return this;}
@@ -34,20 +35,21 @@ final class BankDialog {
         Dialog dialog=new Dialog(a);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout card=a.column();card.setFocusableInTouchMode(true);
-        card.setPadding(a.dp(16),a.dp(14),a.dp(16),a.dp(14));
+        card.setPadding(a.dp(compact?8:16),a.dp(compact?8:14),a.dp(compact?8:16),a.dp(compact?8:14));
         card.setBackground(a.outlined(a.surface,30,a.border(),1));
-        LinearLayout header=a.row();header.setPadding(a.dp(12),a.dp(9),a.dp(12),a.dp(9));header.setBackground(a.bg(a.panel,22));
+        LinearLayout header=a.row();header.setPadding(a.dp(compact?6:12),a.dp(compact?0:9),a.dp(compact?4:12),a.dp(compact?0:9));header.setBackground(a.bg(a.panel,22));
         TextView heading=a.text(title,18);heading.setTypeface(a.font,Typeface.BOLD);if(android.os.Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
         a.weighted(header,heading,1);for(View action:headerActions)header.addView(action);card.addView(header);
         if(fixedBody){
             LinearLayout.LayoutParams area=new LinearLayout.LayoutParams(-1,0,1f);area.topMargin=a.dp(10);card.addView(body,area);
         }else if(message!=null||body!=null){
             ScrollView scroll=new ScrollView(a);scroll.setClipToPadding(false);
-            LinearLayout content=a.column();content.setPadding(a.dp(2),a.dp(6),a.dp(2),a.dp(8));
+            LinearLayout content=a.column();if(!compact)content.setPadding(a.dp(2),a.dp(6),a.dp(2),a.dp(8));
             if(message!=null){TextView text=a.text(message,15);text.setLineSpacing(a.dp(3),1f);text.setPadding(a.dp(8),a.dp(6),a.dp(8),a.dp(6));content.addView(text);}
             if(body!=null)content.addView(body,new LinearLayout.LayoutParams(-1,-2));
-            scroll.addView(content);LinearLayout.LayoutParams area=new LinearLayout.LayoutParams(-1,-2,1f);area.topMargin=a.dp(7);card.addView(scroll,area);
+            scroll.addView(content);LinearLayout.LayoutParams area=new LinearLayout.LayoutParams(-1,-2,1f);area.topMargin=a.dp(compact?4:7);card.addView(scroll,area);
         }
+        if(!headerOnly){
         LinearLayout actions=a.row();
         if(positive!=null)addAction(actions,a.button(positive,()->finish(dialog,onPositive,DialogInterface.BUTTON_POSITIVE)));
         if(negative!=null||positive==null){
@@ -57,6 +59,7 @@ final class BankDialog {
             a.tint(back,a.panel,a.ink);addAction(actions,back);
         }
         a.spaced(card,actions,8);
+        }
         dialog.setContentView(card);dialog.setCanceledOnTouchOutside(true);
         Window w=dialog.getWindow();w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));w.setGravity(Gravity.CENTER);
         w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setDimAmount(.48f);w.setWindowAnimations(0);
