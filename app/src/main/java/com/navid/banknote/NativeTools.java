@@ -284,48 +284,56 @@ final class NativeTools {
         LinearLayout b=body();b.setPadding(0,0,0,0);
         long[] date={Long.MIN_VALUE};boolean[] toman={false};
         CheckPreview preview=new CheckPreview(a);
-        Button calendar=action(0xf1e8,"انتخاب تاریخ",()->datePicker(date[0]==Long.MIN_VALUE?today():date[0],x->{
+        Button calendar=a.iconButton(0xf1e8,"انتخاب تاریخ",()->datePicker(date[0]==Long.MIN_VALUE?today():date[0],x->{
             date[0]=x;int[] p=parts(x);
             String day=words(Integer.toString(p[2]));
             day=day.endsWith("سه")?day.substring(0,day.length()-2)+"سوم":day+(day.endsWith("سی")?"‌ام":"م");
             preview.setDate(local(String.format(Locale.US,"%02d%02d%02d",p[0]%100,p[1],p[2])),day+" "+MONTHS[p[1]-1]+" "+words(Integer.toString(p[0])));
         }));
-        checkRow(b,"تاریخ سررسید",calendar,44,0);
 
         EditText amount=a.amountField("مبلغ چک به ریال",1,false);
         amount.setHint("۰");amount.setBackground(null);amount.setPadding(a.dp(6),0,a.dp(6),0);
-        TextView unit=a.text("ریال",13),cash=a.text("",14);
-        cash.setTextIsSelectable(true);
+        TextView label=a.text("مبلغ چک",13);
+        String[] copyText={""};
         Runnable refresh=()->{
             String raw=amount.getText().toString();BigInteger rial=checkRials(raw,toman[0]);
             String digits=rial==null?"":rial.toString();boolean fits=rial!=null&&digits.length()<=15;
             String result=fits?checkMoney(rial):"";
             preview.setAmount(fits?local(digits):"",result);
-            cash.setText(result);cash.setVisibility(result.isEmpty()?View.GONE:View.VISIBLE);
+            copyText[0]=result;
+            preview.setLongClickable(!result.isEmpty());
             amount.setError(rial!=null&&!fits?"قالب چک حداکثر ۱۵ رقم ریالی دارد":!raw.isEmpty()&&rial==null?"مبلغ چک معتبر نیست":null);
         };
-        LinearLayout toggle=unitRow("واحد مبلغ چک","ریال","تومان",false,true,on->{
-            toman[0]=on;unit.setText(on?"تومان":"ریال");amount.setContentDescription("مبلغ چک به "+unit.getText());
+        Button unit=a.button("ریال",()->{});
+        unit.setTextSize(13);unit.setMinWidth(0);unit.setMinimumWidth(0);unit.setPadding(a.dp(8),0,a.dp(8),0);
+        unit.setBackground(a.pressable(a.panel,10,false));unit.setTextColor(a.ink);
+        unit.setContentDescription("واحد مبلغ: ریال؛ تغییر به تومان");
+        unit.setOnClickListener(v->{
+            toman[0]=!toman[0];boolean on=toman[0];unit.setText(on?"تومان":"ریال");
+            unit.setContentDescription(on?"واحد مبلغ: تومان؛ تغییر به ریال":"واحد مبلغ: ریال؛ تغییر به تومان");
+            amount.setContentDescription("مبلغ چک به "+unit.getText());
             amount.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER|(on?android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL:0));
             if(amount.hasFocus())((android.view.inputmethod.InputMethodManager)a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).restartInput(amount);
             refresh.run();
         });
         amount.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        checkRow(b,"مبلغ چک",toggle,44,4);
+        amount.setContentDescription("مبلغ چک به ریال");
         LinearLayout input=a.row();input.setPadding(a.dp(8),0,a.dp(8),0);
         input.setBackground(a.outlined(a.fieldColor(),11,a.border(),1));
         amount.setOnFocusChangeListener((v,focused)->input.setBackground(a.outlined(a.fieldColor(),11,focused?a.accent:a.border(),focused?2:1)));
-        input.addView(amount,new LinearLayout.LayoutParams(0,-1,1));input.addView(unit);
-        LinearLayout.LayoutParams field=new LinearLayout.LayoutParams(-1,a.dp(44));field.topMargin=a.dp(3);b.addView(input,field);
-        a.spaced(b,preview,3);a.spaced(b,cash,3);watch(amount,s->refresh.run());refresh.run();
+        input.addView(label);input.addView(amount,new LinearLayout.LayoutParams(0,-1,1));
+        input.addView(unit,new LinearLayout.LayoutParams(a.dp(62),a.dp(34)));
+        LinearLayout.LayoutParams field=new LinearLayout.LayoutParams(-1,a.dp(46));field.topMargin=a.dp(2);b.addView(input,field);
+        a.spaced(b,preview,6);
+        preview.setOnLongClickListener(v->{if(copyText[0].isEmpty())return false;a.copy(copyText[0]);return true;});
+        watch(amount,s->refresh.run());refresh.run();
         Button back=a.iconButton(0xf138,"بازگشت به ابزارها",()->{if(active!=null)active.dismiss();menu();});
-        a.tint(back,a.panel,a.ink);
-        active=a.dialog().setTitle(TOOLS[2]).compactHeaderOnly().setHeaderActions(back).setView(b).show();
-    }
-    void checkRow(LinearLayout parent,String label,View control,int height,int gap){
-        LinearLayout row=a.row();TextView caption=a.text(label,14);caption.setTypeface(a.font,android.graphics.Typeface.BOLD);
-        LinearLayout.LayoutParams name=new LinearLayout.LayoutParams(-2,-2);name.setMarginEnd(a.dp(8));row.addView(caption,name);
-        row.addView(control,new LinearLayout.LayoutParams(0,a.dp(height),1));a.spaced(parent,row,gap);
+        back.setScaleX(-1);
+        for(Button action:new Button[]{calendar,back}){
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(a.dp(44),a.dp(44));p.setMarginStart(a.dp(4));action.setLayoutParams(p);
+            action.setBackground(a.pressable(a.fieldColor(),13,true));
+        }
+        active=a.dialog().setTitle(TOOLS[2]).compactHeaderOnly().setHeaderActions(calendar,back).setView(b).show();
     }
     JSONObject zones(){try(InputStream in=a.getAssets().open("timezones.json");ByteArrayOutputStream out=new ByteArrayOutputStream()){
         byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return new JSONObject(out.toString("UTF-8"));
