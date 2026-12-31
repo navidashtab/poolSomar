@@ -17,8 +17,8 @@ final class CheckPreview extends View {
     private static final int WIDTH=1792, HEIGHT=1024, SPLIT=515;
     private static final int LEFT=18, TOP=112, RIGHT=1778, BOTTOM=908, AMOUNT_BASELINE=428;
     private static final int LABEL_GAP=24;
-    static final String[] FONT_NAMES={"دست‌نویس", "عارف رقعه", "گلزار", "کتیبه", "میرزا", "لطیف", "نوتو نستعلیق", "شهرزاد"};
-    private static final String[] FONT_FOLDERS={"", "arefruqaa", "gulzar", "katibeh", "mirza", "lateef", "notonastaliqurdu", "scheherazadenew"};
+    static final String[] FONT_NAMES={"دست‌نویس", "بدخط ۲", "فراز", "مدثی", "تیام", "دلبر ۳", "نگاره", "نوژا ۲", "پاییز ۲"};
+    private static final String[] FONT_FOLDERS={"", "badkhat2", "mj-faraz", "madasi", "tiam", "delbar3", "negare", "nozha2", "paeez2"};
     private final Path outline=new Path();
     private final TextPaint amountDigits=new TextPaint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
     private final Bitmap artwork;

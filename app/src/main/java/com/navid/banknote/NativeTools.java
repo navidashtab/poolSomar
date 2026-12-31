@@ -438,14 +438,14 @@ final class NativeTools {
         a.spaced(b,preview,6);
         preview.setOnLongClickListener(v->{if(copyText[0].isEmpty())return false;a.copy(copyText[0]);return true;});
         watch(amount,s->refresh.run());refresh.run();
-        int[] selectedFont={a.prefs.getInt("chekyar_handwriting_font",0)};
+        int[] selectedFont={a.prefs.getInt("chekyar_handwriting_font_v2",0)};
         if(selectedFont[0]<0||selectedFont[0]>=CheckPreview.FONT_NAMES.length)selectedFont[0]=0;
         preview.setHandwritingFont(selectedFont[0]);
         Button fontButton=a.button("Aa",()->new android.app.AlertDialog.Builder(a)
                 .setTitle("فونت دست‌نویس چک")
                 .setSingleChoiceItems(CheckPreview.FONT_NAMES,selectedFont[0],(dialog,which)->{
                     selectedFont[0]=which;
-                    a.prefs.edit().putInt("chekyar_handwriting_font",which).apply();
+                    a.prefs.edit().putInt("chekyar_handwriting_font_v2",which).apply();
                     preview.setHandwritingFont(which);
                     handwriting.setChecked(true);
                     dialog.dismiss();
