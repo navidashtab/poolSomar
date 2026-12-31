@@ -17,7 +17,7 @@ final class CheckPreview extends View {
     private static final int WIDTH=1792, HEIGHT=1024, SPLIT=515;
     private static final int LEFT=18, TOP=112, RIGHT=1778, BOTTOM=908, AMOUNT_BASELINE=428;
     private final Path outline=new Path();
-    private final Paint grid=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint amountDigits=new TextPaint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
     private final Bitmap artwork;
     private final Paint image=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final TextPaint ink=new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -32,7 +32,10 @@ final class CheckPreview extends View {
         artwork=BitmapFactory.decodeResource(getResources(),R.drawable.chekyar_sample);
         ink.setTypeface(host.font);
         ink.setColor(0xff152448);
-        grid.setColor(0xff333954);grid.setStyle(Paint.Style.STROKE);grid.setStrokeWidth(2f);
+        amountDigits.setTypeface(android.graphics.Typeface.create(host.font,android.graphics.Typeface.BOLD));
+        amountDigits.setColor(0xff101010);
+        amountDigits.setTextAlign(Paint.Align.CENTER);
+        amountDigits.setTextSize(56);
     }
     void setDate(String date,String words){
         this.date=date;dateWords=words;describe();invalidate();
@@ -66,9 +69,7 @@ final class CheckPreview extends View {
         canvas.drawBitmap(artwork,lower,new Rect(0,SPLIT+extra,WIDTH,HEIGHT+extra),image);
         ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(47);
         for(int i=0;i<date.length();i++) canvas.drawText(date,i,i+1,1204+62f*i,204,ink);
-        canvas.drawRect(61,673+extra,1186,766+extra,grid);
-        for(int i=1;i<15;i++){float x=61+75f*i;canvas.drawLine(x,673+extra,x,766+extra,grid);}
-        for(int i=0;i<digits.length();i++) canvas.drawText(digits,i,i+1,1148.5f-75f*(digits.length()-1-i),737+extra,ink);
+        for(int i=0;i<digits.length();i++) canvas.drawText(digits,i,i+1,1148.5f-75f*(digits.length()-1-i),739+extra,amountDigits);
         ink.setTextAlign(Paint.Align.RIGHT);ink.setTextSize(43);
         canvas.drawText(dateWords,1418,306,ink);
         if(amount!=null){canvas.save();canvas.translate(96,AMOUNT_BASELINE-amount.getLineBaseline(0));amount.draw(canvas);canvas.restore();}

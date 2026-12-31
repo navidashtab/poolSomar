@@ -36,7 +36,7 @@ final class BankDialog {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout card=a.column();card.setFocusableInTouchMode(true);
         card.setPadding(a.dp(compact?8:16),a.dp(compact?8:14),a.dp(compact?8:16),a.dp(compact?8:14));
-        card.setBackground(a.outlined(a.surface,compact?20:30,a.border(),1));
+        card.setBackground(a.outlined(a.surface,compact?16:30,a.border(),1));
         LinearLayout header=a.row();header.setPadding(a.dp(compact?6:12),a.dp(compact?0:9),a.dp(compact?4:12),a.dp(compact?0:9));header.setBackground(a.bg(a.panel,22));
         TextView heading=a.text(title,18);heading.setTypeface(a.font,Typeface.BOLD);if(android.os.Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
         a.weighted(header,heading,1);for(View action:headerActions)header.addView(action);card.addView(header);
