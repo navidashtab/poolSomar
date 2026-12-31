@@ -112,7 +112,7 @@ final class NativeTools {
                     @Override public Integer getItem(int p){return matches.get(p);}
                     @Override public long getItemId(int p){return getItem(p);}
                     @Override public View getView(int p,View reused,android.view.ViewGroup parent){
-                        int index=getItem(p);TextView item=a.text(String.valueOf(choiceAt(index)),15);item.setMinHeight(a.dp(48));item.setPadding(a.dp(12),0,a.dp(12),0);
+                        int index=getItem(p);TextView item=a.text(String.valueOf(choiceAt(index)),15);if(countryCodes!=null)item.setText(countryLabel(countryCodes.get(index)));item.setMinHeight(a.dp(48));item.setPadding(a.dp(12),0,a.dp(12),0);
                         if(index==currentChoice())item.setBackground(a.bg(a.panel,16));return item;
                     }
                 };choices.setAdapter(adapter);
@@ -120,15 +120,17 @@ final class NativeTools {
                 TextView empty=a.text("کشوری پیدا نشد.",15);empty.setGravity(android.view.Gravity.CENTER);empty.setVisibility(View.GONE);
                 if(countryCodes!=null){
                     LinearLayout search=a.row();TextView icon=a.text("",18);a.iconLabel(icon,0xf52a,"");icon.setPadding(a.dp(8),0,a.dp(8),0);search.addView(icon);
-                    EditText query=a.field("جست‌وجوی کشور","",0,false,false);query.setHint("نام کشور یا کد آن");a.weighted(search,query,1);options.addView(search);
+                    EditText query=a.field("جست‌وجوی کشور","",0,false,false);query.setHint("نام کشور یا کد آن");a.weighted(search,query,1);options.addView(search,new LinearLayout.LayoutParams(-1,a.dp(48)));
                     watch(query,raw->{String q=searchKey(raw);matches.clear();for(int i=0;i<countryCodes.size();i++){
                         String code=countryCodes.get(i);if(searchKey(region(code)).contains(q)||searchKey(new Locale("",code).getDisplayCountry(Locale.ENGLISH)).contains(q)||searchKey(code).contains(q))matches.add(i);
                     }adapter.notifyDataSetChanged();empty.setVisibility(matches.isEmpty()?View.VISIBLE:View.GONE);choices.setVisibility(matches.isEmpty()?View.GONE:View.VISIBLE);if(!matches.isEmpty())choices.setSelection(0);});
                 }
-                BankDialog chrome=a.dialog().setTitle(label.isEmpty()?"انتخاب گزینه":label);
+                BankDialog chrome=a.dialog().setTitle(countryCodes!=null?"انتخاب کشور":label.isEmpty()?"انتخاب گزینه":label);
                 if(countryCodes!=null){
-                    LinearLayout.LayoutParams listArea=new LinearLayout.LayoutParams(-1,0,1);listArea.topMargin=a.dp(8);options.addView(choices,listArea);
-                    options.addView(empty,new LinearLayout.LayoutParams(-1,0,1));chrome.setFixedBody(options).setNegativeButton("انصراف",null);
+                    FrameLayout results=new FrameLayout(a);results.setClipChildren(true);results.setClipToPadding(true);choices.setClipToPadding(true);
+                    results.addView(choices,new FrameLayout.LayoutParams(-1,-1));results.addView(empty,new FrameLayout.LayoutParams(-1,-1));
+                    LinearLayout.LayoutParams listArea=new LinearLayout.LayoutParams(-1,0,1);listArea.topMargin=a.dp(10);options.addView(results,listArea);
+                    chrome.setFixedBody(options).setNegativeButton("انصراف",null);
                 }else{options.addView(choices,new LinearLayout.LayoutParams(-1,a.dp(count*48)));chrome.setView(options);}
                 Dialog picker=chrome.show();
                 choices.setSelection(Math.max(0,getSelectedItemPosition()));choices.setOnItemClickListener((p,v,i,id)->{
@@ -139,12 +141,18 @@ final class NativeTools {
             private int sCount(){return getCount();}
             private Object choiceAt(int p){return getItemAtPosition(p);}
             private int currentChoice(){return getSelectedItemPosition();}
-        };s.setBackground(a.pressable(a.panel,16,true));s.setContentDescription(label);items(s,values,index);l.addView(s,new LinearLayout.LayoutParams(-1,a.dp(46)));return s;
+        };s.setBackground(a.pressable(a.panel,16,true));s.setContentDescription(label);items(s,values,index,countryCodes);l.addView(s,new LinearLayout.LayoutParams(-1,a.dp(46)));return s;
     }
-    void items(Spinner s,List<String> values,int index){
+    void items(Spinner s,List<String> values,int index){items(s,values,index,null);}
+    void items(Spinner s,List<String> values,int index,List<String> countryCodes){
         ArrayAdapter<String> ad=new ArrayAdapter<String>(a,android.R.layout.simple_spinner_dropdown_item,values){
             @Override public View getView(int p,View v,android.view.ViewGroup parent){
-                LinearLayout row=a.row();TextView t=a.text(getItem(p),15);a.weighted(row,t,1);
+                LinearLayout row=a.row();TextView t=a.text(getItem(p),15);
+                if(countryCodes==null)a.weighted(row,t,1);
+                else{
+                    TextView emblem=a.text(flag(countryCodes.get(p)),20);emblem.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    row.addView(emblem);t.setText(region(countryCodes.get(p)));t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);a.weighted(row,t,1);
+                }
                 TextView arrow=a.text("",14);a.iconLabel(arrow,0xf282,"");arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);row.addView(arrow);row.setPadding(a.dp(8),0,a.dp(10),0);return row;
             }
         };
@@ -350,6 +358,10 @@ final class NativeTools {
     static String region(String code){return new Locale("",code).getDisplayCountry(FA);}
     static String searchKey(String s){return s.toLowerCase(Locale.ROOT).replace('ي','ی').replace('ك','ک').replace('أ','ا').replace('آ','ا').replaceAll("[\\s\\p{M}‌-]+","");}
     static String flag(String code){return code.matches("[A-Z]{2}")?new String(new int[]{0x1f1e6+code.charAt(0)-'A',0x1f1e6+code.charAt(1)-'A'},0,2):"";}
+    static CharSequence countryLabel(String code){
+        String name=region(code)+"  ";android.text.SpannableString label=new android.text.SpannableString(name+flag(code));
+        label.setSpan(new android.text.style.RelativeSizeSpan(1.33f),name.length(),label.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);return label;
+    }
     static String city(String id){switch(id){case "Asia/Tehran":return "تهران";case "Europe/Istanbul":return "استانبول";case "Europe/London":return "لندن";case "America/New_York":return "نیویورک";case "America/Los_Angeles":return "لس‌آنجلس";default:return id.substring(id.lastIndexOf('/')+1).replace('_',' ');}}
     void world(){
         LinearLayout b=body();JSONObject data=zones();List<String> keys=new ArrayList<>(),labels=new ArrayList<>();

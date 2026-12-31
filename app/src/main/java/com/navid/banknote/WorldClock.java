@@ -12,7 +12,17 @@ final class WorldClock extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
     private final Calendar time=Calendar.getInstance();
     private final RectF tile=new RectF();
-    private boolean available,day;
+    // Tile, dial, ink, minute marks and second-hand colors, in local-time order.
+    private static final int[][] PALETTES={
+        {0xff191a1e,0xff25272c,0xfff5f5f5,0xffa4a7ae,0xffe1be89},
+        {0xffb9ddff,0xffe4f2ff,0xff17365b,0xff557aa4,0xff235db5},
+        {0xfff7e9b8,0xfffff8db,0xff443719,0xff88713b,0xff9b6519},
+        {0xffffd65b,0xffffedaa,0xff49330c,0xff87601b,0xff9b4a10},
+        {0xffffb971,0xffffdbad,0xff4d2814,0xff98592c,0xffa43a16},
+        {0xffef8033,0xffffb667,0xff49210f,0xff803d1a,0xff8a2516}
+    };
+    private boolean available;
+    static int phase(int hour){return hour<6||hour>=21?0:hour<9?1:hour<12?2:hour<16?3:hour<19?4:5;}
     private int hour,minute,second;
 
     WorldClock(MainActivity a){super(a);paint.setTypeface(a.font);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);}
@@ -21,7 +31,6 @@ final class WorldClock extends View {
         if(available){
             time.setTimeZone(zone);time.setTimeInMillis(now);
             hour=time.get(Calendar.HOUR_OF_DAY);minute=time.get(Calendar.MINUTE);second=time.get(Calendar.SECOND);
-            day=hour>=6&&hour<18;
         }
         invalidate();
     }
@@ -32,10 +41,10 @@ final class WorldClock extends View {
         super.onDraw(c);
         float size=Math.min(getWidth(),getHeight());if(size<=0)return;
         c.save();c.translate((getWidth()-size)/2,(getHeight()-size)/2);c.scale(size/144f,size/144f);
-        boolean light=available&&day;
-        paint.setStyle(Paint.Style.FILL);tile.set(0,0,144,144);paint.setColor(light?0xffffeed2:0xff192641);c.drawRoundRect(tile,20,20,paint);
-        paint.setColor(light?0xfffffbf3:0xff233450);c.drawCircle(72,72,60,paint);
-        int ink=light?0xff35261d:0xfff1f5ff,marks=light?0xff927048:0xff9eadd0,accent=light?0xffa84916:0xffffc47d;
+        int[] colors=PALETTES[available?phase(hour):0];
+        paint.setStyle(Paint.Style.FILL);tile.set(0,0,144,144);paint.setColor(colors[0]);c.drawRoundRect(tile,20,20,paint);
+        paint.setColor(colors[1]);c.drawCircle(72,72,60,paint);
+        int ink=colors[2],marks=colors[3],accent=colors[4];
         paint.setTextAlign(Paint.Align.CENTER);
         if(!available){paint.setColor(ink);paint.setTextSize(18);c.drawText("—",72,78,paint);c.restore();return;}
         paint.setStrokeCap(Paint.Cap.ROUND);
