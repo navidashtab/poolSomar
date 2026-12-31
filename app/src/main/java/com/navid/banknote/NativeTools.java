@@ -230,20 +230,33 @@ final class NativeTools {
         tab.setSelected(selected);tab.setTextColor(selected?0xffffffff:a.ink);
         tab.setBackground(a.pressable(selected?(a.dark?0xff5643a8:0xff5141a3):0x00000000,16,false));
     }
-    void converterInput(LinearLayout parent,EditText input,String label,String hint){
+    void converterInput(LinearLayout parent,EditText input,String label,String hint,View unit,Button... tools){
         LinearLayout card=a.column();card.setBackground(a.outlined(a.surface,20,a.border(),1));
-        card.setPadding(a.dp(13),a.dp(10),a.dp(13),a.dp(12));a.spaced(parent,card,0);
-        TextView caption=a.text(label,13);caption.setTypeface(a.font,android.graphics.Typeface.BOLD);a.spaced(card,caption,0);
-        input.setHint(hint);input.setTextSize(21);input.setMinHeight(a.dp(52));input.setPadding(a.dp(12),0,a.dp(12),0);
-        input.setBackground(a.bg(a.dark?0xff25243a:0xfff1f0fb,13));a.spaced(card,input,7);
+        card.setPadding(a.dp(13),a.dp(6),a.dp(13),a.dp(12));a.spaced(parent,card,0);
+        converterCaption(card,label,a.ink,tools);
+        LinearLayout field=a.row();field.setBackground(a.bg(a.dark?0xff25243a:0xfff1f0fb,13));
+        input.setHint(hint);input.setTextSize(21);input.setMinHeight(a.dp(52));input.setPadding(a.dp(12),0,a.dp(12),0);input.setBackground(null);
+        field.addView(input,new LinearLayout.LayoutParams(0,-2,1));
+        if(unit!=null){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,a.dp(48));p.setMarginEnd(a.dp(4));field.addView(unit,p);}
+        a.spaced(card,field,3);
     }
-    TextView converterResult(LinearLayout parent,boolean numeric){
+    void converterCaption(LinearLayout parent,String label,int color,Button... tools){
+        LinearLayout line=a.row();TextView caption=a.text(label,13);caption.setTextColor(color);
+        caption.setTypeface(a.font,android.graphics.Typeface.BOLD);line.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
+        for(Button tool:tools)line.addView(tool,new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));
+        a.spaced(parent,line,0);
+    }
+    Button converterIcon(int glyph,String label,boolean onGradient,Runnable click){
+        Button icon=a.iconButton(glyph,label,click);icon.setMinWidth(0);icon.setMinimumWidth(0);icon.setPadding(0,0,0,0);
+        icon.setBackground(a.pressable(onGradient?0x26ffffff:(a.dark?0xff25243a:0xffececf8),15,false));
+        icon.setTextColor(onGradient?0xffeeeeff:a.ink);return icon;
+    }
+    TextView converterResult(LinearLayout parent,boolean numeric,Button... tools){
         LinearLayout card=a.column();card.setPadding(a.dp(15),a.dp(13),a.dp(15),a.dp(15));
         android.graphics.drawable.GradientDrawable gradient=new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TR_BL,new int[]{0xff392775,0xff172642});
         gradient.setCornerRadius(a.dp(22));card.setBackground(gradient);a.spaced(parent,card,10);
-        TextView caption=a.text(numeric?"خروجی انگلیسی":"مبلغ به حروف",13);caption.setTextColor(0xffe1d7ff);
-        caption.setTypeface(a.font,android.graphics.Typeface.BOLD);a.spaced(card,caption,0);
+        converterCaption(card,numeric?"خروجی انگلیسی":"مبلغ به حروف",0xffe1d7ff,tools);
         TextView result=a.selectableText("",numeric?26:18);result.setTextColor(0xffffffff);result.setHintTextColor(0xffd1c9e7);
         result.setHint(numeric?"منتظر ورود عدد":"منتظر ورود مبلغ");result.setMinHeight(a.dp(45));
         result.setGravity(android.view.Gravity.CENTER_VERTICAL|android.view.Gravity.RIGHT);
@@ -252,20 +265,17 @@ final class NativeTools {
         else result.setLineSpacing(a.dp(4),1f);
         a.spaced(card,result,5);return result;
     }
-    void converterActions(LinearLayout parent,Button copy,Button clear){
-        copy.setBackground(a.pressable(0xff5141a3,15,false));copy.setTextColor(0xffffffff);
-        clear.setBackground(a.pressable(a.dark?0xff25243a:0xffececf8,15,false));clear.setTextColor(a.ink);
-        LinearLayout actions=a.column();buttons(actions,copy,clear);a.spaced(parent,actions,10);
-    }
     void converterActionState(Button button,boolean enabled){button.setEnabled(enabled);button.setAlpha(enabled?1f:.55f);}
     void numbers(LinearLayout b){EditText in=a.field("اعداد فارسی","",0,false,false);
         in.setHint("اعداد فارسی");in.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         in.setFilters(new android.text.InputFilter[]{(source,start,end,dest,dstart,dend)->{
             CharSequence part=source.subSequence(start,end);String digits=persianDigits(part);return digits.contentEquals(part)?null:digits;
         }});
-        converterInput(b,in,"عدد فارسی","مثلاً ۱۲۳۴۵۶");TextView out=converterResult(b,true);
-        Button copy=action(0xf759,"کپی خروجی",()->a.copy(out.getText().toString())),clear=action(0xf78b,"پاک کردن",()->in.setText(""));
-        converterActions(b,copy,clear);converterActionState(copy,false);converterActionState(clear,false);
+        Button clear=converterIcon(0xf4ca,"پاک کردن عدد فارسی",false,()->in.setText(""));
+        Button copy=converterIcon(0xf759,"کپی خروجی انگلیسی",true,()->{});
+        converterInput(b,in,"عدد فارسی","مثلاً ۱۲۳۴۵۶",null,clear);TextView out=converterResult(b,true,copy);
+        copy.setOnClickListener(v->a.copy(out.getText().toString()));
+        converterActionState(copy,false);converterActionState(clear,false);
         watch(in,s->{out.setText(latin(s));converterActionState(copy,!s.isEmpty());converterActionState(clear,!s.isEmpty());});
     }
     static void append(StringBuilder b,String s){if(s.isEmpty())return;if(b.length()!=0)b.append(" و ");b.append(s);}
@@ -285,19 +295,31 @@ final class NativeTools {
         frac=frac.replaceAll("0+$","");return (m.group(1).equals("-")&&(whole.matches(".*[1-9].*")||!frac.isEmpty())?"منفی ":"")+words(whole)+(frac.isEmpty()?"":" و "+words(frac)+" "+FRACTION[frac.length()])+" "+name(unit);
     }
     void money(LinearLayout b){List<String> units=new ArrayList<>(a.units);String[] code={a.wordUnit};
-        EditText in=a.amountField("مبلغ",6,true);LinearLayout unitCard=a.column(),resultArea=a.column();
-        converterInput(b,in,"مبلغ ورودی","مثلاً ۱۲۵٬۰۰۰");
-        unitCard.setBackground(a.outlined(a.surface,18,a.border(),1));unitCard.setPadding(a.dp(10),a.dp(7),a.dp(10),a.dp(7));a.spaced(b,unitCard,8);
-        a.spaced(b,resultArea,0);TextView out=converterResult(resultArea,false);
-        Button copy=action(0xf759,"کپی خروجی",()->a.copy(out.getText().toString())),clear=action(0xf78b,"پاک کردن",()->in.setText(""));
-        Runnable refresh=()->{String raw=in.getText().toString(),s=moneyWords(raw,code[0]);out.setText(s);converterActionState(copy,!s.isEmpty());converterActionState(clear,!raw.isEmpty());in.setError(s.isEmpty()&&!raw.isEmpty()?"حداکثر ۲۱ رقم صحیح و ۶ رقم اعشار":null);};
-        if(units.size()==2){
-            if(!units.contains(code[0]))code[0]=units.get(0);
-            unitToggle(unitCard,"واحد پول",name(units.get(0)),name(units.get(1)),code[0].equals(units.get(1)),on->{code[0]=units.get(on?1:0);a.wordUnit=code[0];a.save();refresh.run();});
-        }else{
-            Spinner currency=currency(unitCard,"واحد پول",code[0],false);listen(currency,()->{code[0]=selected(currency,false);a.wordUnit=code[0];a.save();refresh.run();});
+        EditText in=a.amountField("مبلغ",6,true);
+        Button clear=converterIcon(0xf4ca,"پاک کردن مبلغ ورودی",false,()->in.setText(""));
+        Button copy=converterIcon(0xf759,"کپی مبلغ به حروف",false,()->{});
+        if(units.size()==2&&!units.contains(code[0]))code[0]=units.get(0);
+        Button unit=units.size()==2?a.button(name(code[0]),()->{}):null;
+        if(unit!=null){
+            unit.setMinWidth(0);unit.setMinimumWidth(0);unit.setPadding(a.dp(9),0,a.dp(9),0);
+            unit.setBackground(a.pressable(a.dark?0xff5643a8:0xff5141a3,12,false));unit.setTextColor(0xffffffff);
         }
-        converterActions(b,copy,clear);watch(in,s->refresh.run());refresh.run();
+        converterInput(b,in,"مبلغ ورودی","مثلاً ۱۲۵٬۰۰۰",unit,copy,clear);
+        Spinner currency=unit==null?currency(b,"واحد پول",code[0],false):null;
+        TextView out=converterResult(b,false);
+        copy.setOnClickListener(v->a.copy(out.getText().toString()));
+        Runnable refresh=()->{String raw=in.getText().toString(),s=moneyWords(raw,code[0]);out.setText(s);converterActionState(copy,!s.isEmpty());converterActionState(clear,!raw.isEmpty());in.setError(s.isEmpty()&&!raw.isEmpty()?"حداکثر ۲۱ رقم صحیح و ۶ رقم اعشار":null);};
+        if(unit!=null){
+            Runnable mark=()->{
+                String next=units.get(code[0].equals(units.get(0))?1:0);
+                unit.setText(name(code[0]));unit.setContentDescription("واحد مبلغ: "+name(code[0])+"؛ تغییر به "+name(next));
+                in.setContentDescription("مبلغ ورودی به "+name(code[0]));
+            };mark.run();
+            unit.setOnClickListener(v->{code[0]=units.get(code[0].equals(units.get(0))?1:0);a.wordUnit=code[0];a.save();mark.run();refresh.run();});
+        }else{
+            listen(currency,()->{code[0]=selected(currency,false);a.wordUnit=code[0];a.save();refresh.run();});
+        }
+        watch(in,s->refresh.run());refresh.run();
     }
     void settings(){LinearLayout b=body();boolean iran=a.units.equals(Arrays.asList("IRT","IRR"));
         Spinner mode=spinner(b,"چیدمان واحدهای شمارش",Arrays.asList("ایران — تومان و ریال","تک‌واحدی","دلخواه — دو یا سه واحد"),iran?0:a.units.size()==1?1:2);
