@@ -438,10 +438,27 @@ final class NativeTools {
         a.spaced(b,preview,6);
         preview.setOnLongClickListener(v->{if(copyText[0].isEmpty())return false;a.copy(copyText[0]);return true;});
         watch(amount,s->refresh.run());refresh.run();
+        int[] selectedFont={a.prefs.getInt("chekyar_handwriting_font",0)};
+        if(selectedFont[0]<0||selectedFont[0]>=CheckPreview.FONT_NAMES.length)selectedFont[0]=0;
+        preview.setHandwritingFont(selectedFont[0]);
+        Button fontButton=a.button("Aa",()->new android.app.AlertDialog.Builder(a)
+                .setTitle("فونت دست‌نویس چک")
+                .setSingleChoiceItems(CheckPreview.FONT_NAMES,selectedFont[0],(dialog,which)->{
+                    selectedFont[0]=which;
+                    a.prefs.edit().putInt("chekyar_handwriting_font",which).apply();
+                    preview.setHandwritingFont(which);
+                    handwriting.setChecked(true);
+                    dialog.dismiss();
+                }).setNegativeButton("بستن",null).show());
+        fontButton.setContentDescription("انتخاب فونت دست‌نویس چک");
+        fontButton.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        fontButton.setTextSize(17);fontButton.setPadding(0,0,0,0);
+        fontButton.setLayoutParams(headerActionSize());
+        a.tint(fontButton,a.dark?0xff413563:0xffeae1ff,a.dark?0xffece1ff:0xff4d3478);
         Button back=headerBack();
         calendar.setLayoutParams(headerActionSize());
         a.tint(calendar,a.dark?0xff50401f:0xffffe6ad,a.dark?0xffffe5a1:0xff634300);
-        active=a.dialog().setTitle(TOOLS[1]).compactHeaderOnly().withoutHeaderBackground().setHeaderActions(calendar,back).setView(b).show();
+        active=a.dialog().setTitle(TOOLS[1]).compactHeaderOnly().withoutHeaderBackground().setHeaderActions(calendar,fontButton,back).setView(b).show();
     }
     LinearLayout.LayoutParams headerActionSize(){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(a.dp(44),a.dp(44));p.setMarginStart(a.dp(4));return p;

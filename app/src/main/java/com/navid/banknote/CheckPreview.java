@@ -17,12 +17,15 @@ final class CheckPreview extends View {
     private static final int WIDTH=1792, HEIGHT=1024, SPLIT=515;
     private static final int LEFT=18, TOP=112, RIGHT=1778, BOTTOM=908, AMOUNT_BASELINE=428;
     private static final int LABEL_GAP=24;
+    static final String[] FONT_NAMES={"دست‌نویس", "عارف رقعه", "گلزار", "کتیبه", "میرزا", "لطیف", "نوتو نستعلیق", "شهرزاد"};
+    private static final String[] FONT_FOLDERS={"", "arefruqaa", "gulzar", "katibeh", "mirza", "lateef", "notonastaliqurdu", "scheherazadenew"};
     private final Path outline=new Path();
     private final TextPaint amountDigits=new TextPaint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
     private final Bitmap artwork;
     private final Paint image=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final TextPaint ink=new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
+    private final Paint signaturePen=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
     private boolean handwritten;
     private final Paint marks=new Paint(Paint.ANTI_ALIAS_FLAG);
     private String signatureDate="";
@@ -40,6 +43,7 @@ final class CheckPreview extends View {
         pen.setTypeface(android.graphics.Typeface.createFromAsset(host.getAssets(),"check-handwriting.otf"));
         pen.setColor(0xff1d4e91);
         pen.setTextSize(60);
+        signaturePen.set(pen);
         amountDigits.setTypeface(android.graphics.Typeface.create(host.font,android.graphics.Typeface.BOLD));
         amountDigits.setColor(0xff101010);
         amountDigits.setTextAlign(Paint.Align.CENTER);
@@ -52,9 +56,23 @@ final class CheckPreview extends View {
         if(handwritten==value)return;
         handwritten=value;rebuildAmount();invalidate();
     }
+    void setHandwritingFont(int index){
+        if(index<0||index>=FONT_FOLDERS.length)index=0;
+        pen.setTypeface(index==0?signaturePen.getTypeface():android.graphics.Typeface.createFromAsset(
+                getContext().getAssets(),"check-fonts/"+FONT_FOLDERS[index]+"/font.ttf"));
+        rebuildAmount();invalidate();
+    }
+    private void drawSlash(Canvas canvas,float x,float y,int variation){
+        marks.setColor(pen.getColor());marks.setStyle(Paint.Style.STROKE);marks.setStrokeWidth(3.4f);
+        marks.setStrokeCap(Paint.Cap.ROUND);marks.setStrokeJoin(Paint.Join.ROUND);
+        Path slash=new Path();slash.moveTo(x-7+variation%2,y+1-variation%3);
+        slash.quadTo(x+(variation%3-1)*2,y-13,x+7+variation%3,y-26-variation%2*4);
+        canvas.drawPath(slash,marks);
+    }
     private void drawHandwriting(Canvas canvas){
         Paint writing=new Paint(pen);writing.setTextAlign(Paint.Align.CENTER);writing.setTextSize(60);
         for(int i=0;i<date.length();i++)canvas.drawText(date,i,i+1,1204+62f*i,204+(i%3-1)*2,writing);
+        for(int i=2;i<date.length();i+=2)drawSlash(canvas,1204+62f*i-31,207,i/2-1);
         writing.setTextAlign(Paint.Align.RIGHT);writing.setTextSize(60);
         float dateWidth=writing.measureText(dateWords);
         if(dateWidth>1160)writing.setTextSize(60*1160/dateWidth);
@@ -67,13 +85,8 @@ final class CheckPreview extends View {
             canvas.save();canvas.rotate((i%5-2)*1.9f,x,baseline);
             canvas.drawText(digits,i,i+1,x,baseline+(i%3-1)*3,writing);canvas.restore();
         }
-        marks.setColor(pen.getColor());marks.setStyle(Paint.Style.STROKE);marks.setStrokeWidth(3.4f);
-        marks.setStrokeCap(Paint.Cap.ROUND);marks.setStrokeJoin(Paint.Join.ROUND);
         for(int i=digits.length()-3,j=0;i>0;i-=3,j++){
-            float x=first+75*i-37.5f;
-            float slashBaseline=baseline+10;
-            Path slash=new Path();slash.moveTo(x-7+j%2,slashBaseline+1-j%3);
-            slash.quadTo(x+(j%3-1)*2,slashBaseline-13,x+7+j%3,slashBaseline-26-j%2*4);canvas.drawPath(slash,marks);
+            drawSlash(canvas,first+75*i-37.5f,baseline+22,j);
         }
     }
     void setSignatureDate(String value){signatureDate=value;describe();invalidate();}
@@ -110,11 +123,12 @@ final class CheckPreview extends View {
         }
         canvas.drawBitmap(artwork,lower,new Rect(0,SPLIT+extra,WIDTH,HEIGHT+extra),image);
         canvas.save();canvas.rotate(-6f,1438,748);
-        float dateX=1438-pen.measureText(signatureDate)/2f;
+        Paint underSignature=handwritten?pen:signaturePen;
+        float dateX=1438-underSignature.measureText(signatureDate)/2f;
         for(int i=0;i<signatureDate.length();i++){
             String digit=signatureDate.substring(i,i+1);
-            canvas.drawText(digit,dateX,754+extra,pen);
-            dateX+=pen.measureText(digit);
+            canvas.drawText(digit,dateX,754+extra,underSignature);
+            dateX+=underSignature.measureText(digit);
         }
         canvas.restore();
         if(handwritten)drawHandwriting(canvas);
