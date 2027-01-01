@@ -361,7 +361,8 @@ public final class MainActivity extends Activity {
         LinearLayout bar=row();LinearLayout brand=column();TextView title=text(cashPage?"پولشمار":"چک‌یار",21);title.setTypeface(font,Typeface.BOLD);brand.addView(title);if(cashPage)brand.addView(text("دستیار شمارش وجه نقد",11));weighted(bar,brand,1);
         if(cashPage)bar.addView(iconButton(0xf138,"بازگشت به چک‌یار",this::openHome));
         themeButton=iconButton(dark?0xf5a2:0xf496,dark?"حالت روشن":"حالت تاریک",this::toggleTheme);tint(themeButton,dark?0xff50401f:0xffffe6ad,dark?0xffffe5a1:0xff634300);
-        LinearLayout.LayoutParams themeParams=new LinearLayout.LayoutParams(dp(48),-2);themeParams.setMargins(dp(5),0,dp(5),0);bar.addView(themeButton,themeParams);
+        if(!cashPage)title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams themeParams=new LinearLayout.LayoutParams(dp(48),cashPage?-2:dp(48));if(cashPage)themeParams.setMargins(dp(5),0,dp(5),0);bar.addView(themeButton,themeParams);
         spaced(root,bar,4);
         if(!cashPage){
             homeScroll=new ScrollView(this);homeScroll.setFillViewport(true);
