@@ -16,7 +16,8 @@ import static com.navid.banknote.MainActivity.*;
 final class NativeTools {
     final MainActivity a;
     Dialog active;
-    android.app.Dialog sheet;
+    long checkDate=Long.MIN_VALUE;
+    String checkAmount="";
     final Handler handler=new Handler(Looper.getMainLooper());
     final List<String> currencies=new ArrayList<>();
     static final String[] TOOLS={"مبدل اعداد","چک‌یار","اختلاف ساعت","تنظیمات واحد پولی"};
@@ -36,66 +37,35 @@ final class NativeTools {
         Collections.sort(ordered,(x,y)->fa.compare(name(x),name(y)));
         for(String code:ordered)if(!currencies.contains(code))currencies.add(code);
     }
-    void close(){if(active!=null){active.dismiss();active=null;}if(sheet!=null){sheet.dismiss();sheet=null;}}
-    void menu(){
-        close();
-        android.app.Dialog popup=new android.app.Dialog(a);
-        sheet=popup;
-        popup.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        LinearLayout box=a.column();
-        android.graphics.drawable.GradientDrawable shape=a.bg(a.surface,0);
-        float r=a.dp(30);shape.setCornerRadii(new float[]{r,r,r,r,0,0,0,0});
-        box.setBackground(shape);box.setPadding(a.dp(18),a.dp(9),a.dp(18),a.dp(16));
-        LinearLayout heading=a.row();TextView title=a.text("ابزارهای پولشمار و چکیار",20);title.setTypeface(a.font,android.graphics.Typeface.BOLD);
+    void close(){if(active!=null){active.dismiss();active=null;}}
+    void addTools(LinearLayout cards){
+        LinearLayout heading=a.row();TextView title=a.text("ابزارها",20);title.setTypeface(a.font,android.graphics.Typeface.BOLD);
         a.weighted(heading,title,1);heading.addView(a.iconButton(0xf505,"راهنما",()->{
-            popup.dismiss();
             active=a.dialog().setTitle("راهنما و درباره")
                 .setMessage("هر بسته ۱۰۰ برگ است. برای تغییر مبلغ هر ردیف، ویرایش مبالغ را بزنید.\n\nنوشته‌شده توسط نوید آشتاب")
-                .setNegativeButton("بازگشت به ابزارها",(d,w)->menu()).show();
-        }));a.spaced(box,heading,0);
-        int[] glyphs={0xf67f,0xf360,0xf3ef,0xf56b};
-        String[] labels={"مبدل اعداد","چک‌یار","اختلاف ساعت","واحد پولی"};
-        ScrollView list=new ScrollView(a){
-            @Override protected void onMeasure(int w,int h){
-                int cap=a.dp(Math.max(100,a.getResources().getConfiguration().screenHeightDp-145));
-                if(View.MeasureSpec.getMode(h)!=View.MeasureSpec.UNSPECIFIED)cap=Math.min(cap,View.MeasureSpec.getSize(h));
-                super.onMeasure(w,View.MeasureSpec.makeMeasureSpec(cap,View.MeasureSpec.AT_MOST));
-            }
-        };list.setVerticalScrollBarEnabled(false);LinearLayout cards=a.column();list.addView(cards);a.spaced(box,list,2);
+                .setNegativeButton("بستن",null).show();
+        }));a.spaced(cards,heading,8);
+        int[] glyphs={0xf360,0xf67f,0xf3ef,0xf56b};
+        String[] labels={"پولشمار","مبدل اعداد","اختلاف ساعت","واحد پولی"};
         int[] tileColors=a.dark?new int[]{0xff303c75,0xff54283b,0xff50401f,0xff413267}:new int[]{0xffdce5ff,0xffffdae4,0xffffe6ad,0xffeaddff};
         int[] iconColors=a.dark?new int[]{0xffc9d4ff,0xffffcbda,0xffffe5a1,0xffe5d5ff}:new int[]{0xff2d439d,0xff7a2443,0xff634300,0xff58358d};
-        List<View> tiles=new ArrayList<>();LinearLayout strip=null;
-        for(int i=0;i<TOOLS.length;i++){
+        LinearLayout strip=null;
+        for(int i=0;i<labels.length;i++){
             final int index=i;
-            if(i%3==0){strip=a.row();strip.setGravity(android.view.Gravity.TOP);a.spaced(cards,strip,10);}
+            if(i%2==0){strip=a.row();strip.setGravity(android.view.Gravity.TOP);a.spaced(cards,strip,10);}
             LinearLayout card=a.column();card.setGravity(android.view.Gravity.TOP|android.view.Gravity.CENTER_HORIZONTAL);card.setMinimumHeight(a.dp(104));card.setPadding(a.dp(2),a.dp(6),a.dp(2),a.dp(4));
             card.setBackground(a.pressable(android.graphics.Color.TRANSPARENT,22,false));
             TextView icon=a.text("",25);a.iconLabel(icon,glyphs[i],"");icon.setGravity(android.view.Gravity.CENTER);icon.setTextColor(iconColors[i]);icon.setBackground(a.bg(tileColors[i],40));
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);card.addView(icon,new LinearLayout.LayoutParams(a.dp(60),a.dp(60)));
             TextView name=a.text(labels[i],13);name.setGravity(android.view.Gravity.CENTER);card.addView(name,new LinearLayout.LayoutParams(-1,-2));
-            card.setFocusable(true);card.setContentDescription(TOOLS[i]);
-            card.setOnClickListener(v->{popup.dismiss();switch(index){case 0:converter();break;case 1:check();break;case 2:world();break;case 3:settings();break;}});
-            a.motion(card);a.weighted(strip,card,1);tiles.add(card);
-        }
-        for(int i=TOOLS.length%3;i>0&&i<3;i++)a.weighted(strip,new View(a),1);
-        popup.setContentView(box);popup.setCanceledOnTouchOutside(true);
-        android.view.Window w=popup.getWindow();
-        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        w.setGravity(android.view.Gravity.BOTTOM);w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setDimAmount(.4f);w.setWindowAnimations(0);
-        popup.setOnDismissListener(d->{if(sheet==popup)sheet=null;});
-        popup.show();w.setLayout(-1,-2);
-        if(a.animationsOn()){
-            box.setTranslationY(a.dp(64));box.setAlpha(0f);
-            box.animate().translationY(0f).alpha(1f).setDuration(300).setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
-            for(int i=0;i<tiles.size();i++){
-                View card=tiles.get(i);card.setAlpha(0f);card.setTranslationY(a.dp(18));
-                card.animate().alpha(1f).translationY(0f).setStartDelay(35L*i).setDuration(240).start();
-            }
+            card.setFocusable(true);card.setContentDescription(labels[i]);
+            card.setOnClickListener(v->{a.hideKeyboard();switch(index){case 0:a.openCash();break;case 1:converter();break;case 2:world();break;case 3:settings();break;}});
+            a.motion(card);a.weighted(strip,card,1);
         }
     }
     LinearLayout body(){LinearLayout l=a.column();l.setBackgroundColor(a.surface);l.setPadding(a.dp(16),a.dp(8),a.dp(16),a.dp(8));l.setFocusableInTouchMode(true);return l;}
     Dialog show(String title,LinearLayout b,View... actions){
-        active=a.dialog().setTitle(title).setHeaderActions(actions).setView(b).setNegativeButton("بازگشت به ابزارها",(d,w)->menu()).show();
+        active=a.dialog().setTitle(title).setHeaderActions(actions).setView(b).setNegativeButton("بازگشت به ابزارها",null).show();
         return active;
     }
     TextView output(LinearLayout l){TextView t=a.selectableText("",16);t.setPadding(0,a.dp(4),0,a.dp(4));l.addView(t);return t;}
@@ -395,9 +365,9 @@ final class NativeTools {
         String text=android.text.TextUtils.join(" و ",span);
         return past?text+" از سررسید چک گذشته":text+" تا سررسید چک مانده";
     }
-    void check(){
-        LinearLayout b=body();b.setPadding(0,0,0,0);
-        long[] date={Long.MIN_VALUE};boolean[] toman={a.prefs.getBoolean("chekyar_amount_toman",false)};
+    void check(LinearLayout page,LinearLayout header){
+        LinearLayout b=body();b.setPadding(0,0,0,0);page.addView(b);
+        boolean[] toman={a.prefs.getBoolean("chekyar_amount_toman",false)};
         CheckPreview preview=new CheckPreview(a);
         TextView maturityBox=a.text("برای نمایش زمان تا سررسید، تاریخ چک را انتخاب کنید",13);
         maturityBox.setGravity(android.view.Gravity.CENTER);
@@ -405,14 +375,16 @@ final class NativeTools {
         maturityBox.setBackground(a.pressable(a.panel,10,false));
         maturityBox.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         preview.setSignatureDate(signatureDate(parts(today())));
-        Button calendar=a.iconButton(0xf1e8,"انتخاب تاریخ",()->datePicker(date[0]==Long.MIN_VALUE?today():date[0],x->{
-            date[0]=x;int[] p=parts(x);
+        java.util.function.LongConsumer applyDate=x->{
+            checkDate=x;int[] p=parts(x);
             maturityBox.setText(maturity(today(),x));
             preview.setSignatureDate(signatureDate(p));
             String day=words(Integer.toString(p[2]));
             day=day.endsWith("سه")?day.substring(0,day.length()-2)+"سوم":day+(day.endsWith("سی")?"‌ام":"م");
             preview.setDate(local(String.format(Locale.US,"%02d%02d%02d",p[0]%100,p[1],p[2])),day+" "+MONTHS[p[1]-1]+" "+words(Integer.toString(p[0])));
-        }));
+        };
+        if(checkDate!=Long.MIN_VALUE)applyDate.accept(checkDate);
+        Button calendar=a.iconButton(0xf1e8,"انتخاب تاریخ",()->datePicker(checkDate==Long.MIN_VALUE?today():checkDate,applyDate::accept));
 
         EditText amount=a.amountField(toman[0]?"مبلغ چک به تومان":"مبلغ چک به ریال",1,false);
         amount.setHint("۰");amount.setBackground(null);amount.setPadding(a.dp(6),0,a.dp(6),0);
@@ -454,7 +426,8 @@ final class NativeTools {
         a.spaced(b,preview,6);
         a.spaced(b,maturityBox,6);
         preview.setOnLongClickListener(v->{if(copyText[0].isEmpty())return false;a.copy(copyText[0]);return true;});
-        watch(amount,s->refresh.run());refresh.run();
+        amount.setText(checkAmount);
+        watch(amount,s->{checkAmount=s;refresh.run();});refresh.run();
         int[] selectedFont={CheckPreview.fontIndex(a.prefs.getString("chekyar_font_id",null),
                 a.prefs.getInt("chekyar_handwriting_font_v2",0))};
         preview.setHandwritingFont(selectedFont[0]);
@@ -471,16 +444,15 @@ final class NativeTools {
         fontButton.setTextSize(17);fontButton.setPadding(0,0,0,0);
         fontButton.setLayoutParams(headerActionSize());
         a.tint(fontButton,a.dark?0xff413563:0xffeae1ff,a.dark?0xffece1ff:0xff4d3478);
-        Button back=headerBack();
         calendar.setLayoutParams(headerActionSize());
         a.tint(calendar,a.dark?0xff50401f:0xffffe6ad,a.dark?0xffffe5a1:0xff634300);
-        active=a.dialog().setTitle(TOOLS[1]).compactHeaderOnly().withoutHeaderBackground().setHeaderActions(calendar,fontButton,back).setView(b).show();
+        header.addView(calendar,1);header.addView(fontButton,2);
     }
     LinearLayout.LayoutParams headerActionSize(){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(a.dp(44),a.dp(44));p.setMarginStart(a.dp(4));return p;
     }
     Button headerBack(){
-        Button back=a.iconButton(0xf138,"بازگشت به ابزارها",this::menu);
+        Button back=a.iconButton(0xf138,"بازگشت به ابزارها",this::close);
         back.setOnTouchListener(null);back.setScaleX(-1);back.setLayoutParams(headerActionSize());
         a.tint(back,a.dark?0xff19493f:0xffc4f5e6,a.dark?0xffb0f9e5:0xff075446);
         return back;

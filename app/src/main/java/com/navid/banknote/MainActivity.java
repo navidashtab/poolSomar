@@ -55,7 +55,12 @@ public final class MainActivity extends Activity {
     int ink, surface, panel, accent, buttonInk;
     Typeface font, icons;
     NativeTools tools;
-    ScrollView cashScroll;
+    ScrollView cashScroll, homeScroll;
+    boolean cashPage;
+    int homeY;
+    void openCash(){hideKeyboard();homeY=homeScroll.getScrollY();cashPage=true;render();}
+    void openHome(){hideKeyboard();cashPage=false;render();homeScroll.post(()->homeScroll.scrollTo(0,homeY));}
+    @Override public void onBackPressed(){if(cashPage)openHome();else super.onBackPressed();}
     static final int BUTTON_RADIUS=24;
 
     @Override public void onCreate(Bundle state) {
@@ -323,7 +328,7 @@ public final class MainActivity extends Activity {
         hideKeyboard();
         final FrameLayout content=findViewById(android.R.id.content);
         View previous=content.findViewWithTag("themeOverlay");if(previous!=null){previous.animate().cancel();content.removeView(previous);}
-        final int y=cashScroll.getScrollY();
+        final int y=(cashPage?cashScroll:homeScroll).getScrollY();
         int[] center=new int[2], origin=new int[2];
         themeButton.getLocationInWindow(center);root.getLocationInWindow(origin);
         int cx=center[0]-origin[0]+themeButton.getWidth()/2, cy=center[1]-origin[1]+themeButton.getHeight()/2;
@@ -333,7 +338,7 @@ public final class MainActivity extends Activity {
             root.draw(new android.graphics.Canvas(frame));
         }
         theme=dark?"light":"dark";save();render();
-        final ScrollView next=cashScroll;next.post(()->next.scrollTo(0,y));
+        final ScrollView next=cashPage?cashScroll:homeScroll;next.post(()->next.scrollTo(0,y));
         if(frame!=null){
             ImageView overlay=new ImageView(this);overlay.setTag("themeOverlay");overlay.setImageBitmap(frame);
             overlay.setScaleType(ImageView.ScaleType.FIT_XY);overlay.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -353,18 +358,17 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(Build.VERSION.SDK_INT>=23?surface:0xff181321);getWindow().setNavigationBarColor(Build.VERSION.SDK_INT>=26?surface:0xff181321);
         getWindow().getDecorView().setSystemUiVisibility(dark?0:(Build.VERSION.SDK_INT>=23?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:0)|(Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));
         root=column();root.setPadding(dp(16),dp(8),dp(16),0);root.setBackground(gradient(0,surface,dark?0xff1b2040:0xfff7f1ff));root.setFocusableInTouchMode(true);setContentView(root);
-        LinearLayout bar=row();LinearLayout brand=column();TextView title=text("پولشمار و چکیار",21);title.setTypeface(font,Typeface.BOLD);brand.addView(title);brand.addView(text("دستیار شمارش وجه نقد",11));weighted(bar,brand,1);
-        Button toolsButton=button("",()->{hideKeyboard();tools.menu();});
-        iconLabel(toolsButton,0xf5db,"");toolsButton.setTextSize(18);toolsButton.setContentDescription("ابزارها");toolsButton.setWidth(dp(48));
-        toolsButton.setOnTouchListener(null);
-        toolsButton.setBackground(bg(dark?0xff19493f:0xffc4f5e6,BUTTON_RADIUS));
-        toolsButton.setTextColor(dark?0xffb0f9e5:0xff075446);
-        if(Build.VERSION.SDK_INT>=23)toolsButton.setForeground(null);
-        if(Build.VERSION.SDK_INT>=26)toolsButton.setDefaultFocusHighlightEnabled(false);
-        bar.addView(toolsButton);
+        LinearLayout bar=row();LinearLayout brand=column();TextView title=text(cashPage?"پولشمار":"چک‌یار",21);title.setTypeface(font,Typeface.BOLD);brand.addView(title);if(cashPage)brand.addView(text("دستیار شمارش وجه نقد",11));weighted(bar,brand,1);
+        if(cashPage)bar.addView(iconButton(0xf138,"بازگشت به چک‌یار",this::openHome));
         themeButton=iconButton(dark?0xf5a2:0xf496,dark?"حالت روشن":"حالت تاریک",this::toggleTheme);tint(themeButton,dark?0xff50401f:0xffffe6ad,dark?0xffffe5a1:0xff634300);
         LinearLayout.LayoutParams themeParams=new LinearLayout.LayoutParams(dp(48),-2);themeParams.setMargins(dp(5),0,dp(5),0);bar.addView(themeButton,themeParams);
         spaced(root,bar,4);
+        if(!cashPage){
+            homeScroll=new ScrollView(this);homeScroll.setFillViewport(true);
+            root.addView(homeScroll,new LinearLayout.LayoutParams(-1,0,1));
+            LinearLayout page=column();page.setPadding(0,0,0,dp(16));homeScroll.addView(page);
+            tools.check(page,bar);tools.addTools(page);root.requestFocus();return;
+        }
         LinearLayout summary=column();hero=summary;heroPulse=spring(hero,SpringAnimation.SCALE_X);
         summary.setBackground(gradient(30,dark?0xff30338c:0xff2b45cd,dark?0xff36245c:0xff642daa));summary.setPadding(dp(16),dp(12),dp(16),dp(12));lift(summary,5);
         LinearLayout heroTop=row();TextView caption=text("موجودی شمارش‌شده",14);caption.setTextColor(0xffeff1ff);weighted(heroTop,caption,1);
