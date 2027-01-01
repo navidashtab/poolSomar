@@ -129,6 +129,20 @@ final class CheckPreview extends View {
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);
         canvas.save();float scale=getWidth()/(float)(RIGHT-LEFT);canvas.scale(scale,scale);canvas.translate(-LEFT,-TOP);
+        drawCheck(canvas);
+        canvas.restore();
+    }
+    void drawFullscreen(Canvas canvas,int width,int height){
+        float w=RIGHT-LEFT,h=BOTTOM-TOP+extra;
+        boolean rotate=height>width;
+        float scale=rotate?Math.min(height/w,width/h):Math.min(width/w,height/h);
+        canvas.save();canvas.translate(width/2f,height/2f);
+        if(rotate)canvas.rotate(90f);
+        canvas.scale(scale,scale);canvas.translate(-LEFT-w/2f,-TOP-h/2f);
+        drawCheck(canvas);canvas.restore();
+    }
+    private void drawCheck(Canvas canvas){
+        canvas.save();
         outline.reset();outline.addRoundRect(new RectF(LEFT,TOP,RIGHT,BOTTOM+extra),51,51,Path.Direction.CW);
         canvas.clipPath(outline);
         canvas.drawBitmap(artwork,upper,upper,image);

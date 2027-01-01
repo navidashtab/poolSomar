@@ -45,21 +45,20 @@ final class NativeTools {
                 .setMessage("هر بسته ۱۰۰ برگ است. برای تغییر مبلغ هر ردیف، ویرایش مبالغ را بزنید.\n\nنوشته‌شده توسط نوید آشتاب")
                 .setNegativeButton("بستن",null).show();
         }));a.spaced(cards,heading,8);
-        int[] glyphs={0xf360,0xf67f,0xf3ef,0xf56b};
-        String[] labels={"پولشمار","مبدل اعداد","اختلاف ساعت","واحد پولی"};
-        int[] tileColors=a.dark?new int[]{0xff303c75,0xff54283b,0xff50401f,0xff413267}:new int[]{0xffdce5ff,0xffffdae4,0xffffe6ad,0xffeaddff};
-        int[] iconColors=a.dark?new int[]{0xffc9d4ff,0xffffcbda,0xffffe5a1,0xffe5d5ff}:new int[]{0xff2d439d,0xff7a2443,0xff634300,0xff58358d};
-        LinearLayout strip=null;
+        int[] glyphs={0xf360,0xf67f,0xf3ef};
+        String[] labels={"پولشمار","مبدل اعداد","اختلاف ساعت"};
+        int[] tileColors=a.dark?new int[]{0xff303c75,0xff54283b,0xff50401f}:new int[]{0xffdce5ff,0xffffdae4,0xffffe6ad};
+        int[] iconColors=a.dark?new int[]{0xffc9d4ff,0xffffcbda,0xffffe5a1}:new int[]{0xff2d439d,0xff7a2443,0xff634300};
+        LinearLayout strip=a.row();strip.setGravity(android.view.Gravity.TOP);a.spaced(cards,strip,10);
         for(int i=0;i<labels.length;i++){
             final int index=i;
-            if(i%2==0){strip=a.row();strip.setGravity(android.view.Gravity.TOP);a.spaced(cards,strip,10);}
             LinearLayout card=a.column();card.setGravity(android.view.Gravity.TOP|android.view.Gravity.CENTER_HORIZONTAL);card.setMinimumHeight(a.dp(104));card.setPadding(a.dp(2),a.dp(6),a.dp(2),a.dp(4));
             card.setBackground(a.pressable(android.graphics.Color.TRANSPARENT,22,false));
             TextView icon=a.text("",25);a.iconLabel(icon,glyphs[i],"");icon.setGravity(android.view.Gravity.CENTER);icon.setTextColor(iconColors[i]);icon.setBackground(a.bg(tileColors[i],40));
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);card.addView(icon,new LinearLayout.LayoutParams(a.dp(60),a.dp(60)));
             TextView name=a.text(labels[i],13);name.setGravity(android.view.Gravity.CENTER);card.addView(name,new LinearLayout.LayoutParams(-1,-2));
             card.setFocusable(true);card.setContentDescription(labels[i]);
-            card.setOnClickListener(v->{a.hideKeyboard();switch(index){case 0:a.openCash();break;case 1:converter();break;case 2:world();break;case 3:settings();break;}});
+            card.setOnClickListener(v->{a.hideKeyboard();switch(index){case 0:a.openCash();break;case 1:converter();break;case 2:world();break;}});
             a.motion(card);a.weighted(strip,card,1);
         }
     }
@@ -425,6 +424,7 @@ final class NativeTools {
         preview.setHandwritten(true);
         a.spaced(b,preview,6);
         a.spaced(b,maturityBox,6);
+        preview.setOnClickListener(v->fullscreenCheck(preview,copyText[0]));
         preview.setOnLongClickListener(v->{if(copyText[0].isEmpty())return false;a.copy(copyText[0]);return true;});
         amount.setText(checkAmount);
         watch(amount,s->{checkAmount=s;refresh.run();});refresh.run();
@@ -447,6 +447,25 @@ final class NativeTools {
         calendar.setLayoutParams(headerActionSize());
         a.tint(calendar,a.dark?0xff50401f:0xffffe6ad,a.dark?0xffffe5a1:0xff634300);
         header.addView(calendar,1);header.addView(fontButton,2);
+    }
+    void fullscreenCheck(CheckPreview preview,String wording){
+        a.hideKeyboard();
+        Dialog dialog=new Dialog(a,android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        View full=new View(a){
+            @Override protected void onDraw(android.graphics.Canvas canvas){
+                super.onDraw(canvas);preview.drawFullscreen(canvas,getWidth(),getHeight());
+            }
+        };
+        full.setBackgroundColor(android.graphics.Color.BLACK);
+        full.setContentDescription(preview.getContentDescription()+"؛ برای بستن ضربه بزنید");
+        full.setFocusable(true);full.setOnClickListener(v->dialog.dismiss());
+        if(!wording.isEmpty())full.setOnLongClickListener(v->{a.copy(wording);return true;});
+        dialog.setContentView(full);active=dialog;
+        dialog.setOnDismissListener(d->{if(active==dialog)active=null;});
+        dialog.show();
+        android.view.Window window=dialog.getWindow();
+        window.setLayout(-1,-1);
+        window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
     LinearLayout.LayoutParams headerActionSize(){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(a.dp(44),a.dp(44));p.setMarginStart(a.dp(4));return p;
